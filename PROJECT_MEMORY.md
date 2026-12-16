@@ -19,6 +19,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 | `game.js` | Game loop, screen state, and all input. Sizes the canvas, draws the current screen's art, and handles hover, press, and click. |
 | `cards/ba_card_*.png` | Card art (164x230): candle, coin, dagger, death, envelope, guard, omen, sneak. `ba_card_slot.png` (126x196) is the empty hand-slot frame. |
 | `screens/title-screen.png` | Title art (1083x698) with "Black Alley" and the "new game" and "continue" buttons already painted in. |
+| `screens/button-plus.png` | Plus button art (72x71) for refilling moves on the Recruit screen. |
 | `screens/main-screen.png` | Main hub art (1091x706) with four panels: Recruit, Roster, Scheme, Stalk. |
 | `screens/recruit-screen01.png` | Recruit screen art (1091x706). Name, hands, moves, and hand-slot text are painted over at runtime. |
 | `README.md` | Short description and local run command. |
@@ -44,6 +45,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Entering it calls `startRecruit()`: rebuilds the full deck from `CARD_NAMES`, shuffles it (`shuffle`), clears the hand, and deals `INITIAL_DEAL` (4) cards one at a time through `fillHand`.
   - Name box (`NAME_BOX`) shows `recruit.name`. Hands box (`HANDS_BOX`) shows `recruit.hands`. The art is repainted with `shade()` first to cover the baked-in text.
   - Moves: four circles (`MOVE_BUTTONS` are the clickable regions). Filled = remaining (`recruit.movesLeft`). The player starts with 4 moves (`movesMax`). Each click calls `useMove(name)`, which spends one move.
+    - Plus button (`PLUS_BTN`, 544, 44, 52x52, art `screens/button-plus.png`) sits left of the "moves" text. Press sets `movesLeft` back to `movesMax`, spends no move. Hover brightens and press darkens (`plusHover`, `plusPressed`).
     - `draw` deals one card from the deck, up to `HAND_MAX` (6), one card after `DEAL_DELAY_MS` (350 ms). It does nothing, and spends no move, when the hand is full or another deal is still running (`activeDeals`).
     - `match` needs exactly two selected cards of the same kind. It merges them into one card (`matchSelected`) whose `mult` is the sum of both (a plain card has `mult` 1). The `mult` value is stored but not shown on the card. The hand closes up to one fewer slot. An invalid selection spends no move.
     - `destroy` is choose-then-confirm: clicking it sets `recruit.pending = 'destroy'` (no move spent) and shows `cancel` and `confirm` buttons (`CANCEL_BTN`, `CONFIRM_BTN`). Pick exactly two cards, then `confirm` removes them (`destroySelected`) and spends the move. `cancel`, `back`, or another move button clears the pending state and selection.

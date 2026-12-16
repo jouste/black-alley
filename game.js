@@ -39,6 +39,10 @@ const DECK_CLOSE = { x: 405, y: 500, w: 140, h: 44 };
 const NAME_BOX = { x: 256, y: 39, w: 212, h: 62 };
 const HANDS_BOX = { x: 440, y: 240, w: 108, h: 94 };
 const MOVES_AREA = { x: 780, y: 40, w: 270, h: 64 };
+const PLUS_BTN = { x: 544, y: 44, w: 52, h: 52 };
+const PLUS_IMG = loadImage('screens/button-plus.png');
+// Hover and press state for the plus button, which refills moves.
+let plusHover = false, plusPressed = false;
 const MOVE_BUTTONS = [
   { name: 'draw', x: 652, y: 122, w: 148, h: 62 },
   { name: 'destroy', x: 822, y: 122, w: 146, h: 62 },
@@ -92,7 +96,7 @@ function hubIndexAt(p) { return sections.findIndex(s => hit(s, p)); }
 function sectionTargets() {
   if (openSection.name !== 'Recruit') return [BACK];
   if (recruit.deckOpen) return [DECK_CLOSE];
-  return [RECRUIT_BACK, DECK_RECT, ...MOVE_BUTTONS, ...(recruit.pending ? [CONFIRM_BTN, CANCEL_BTN] : []), ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
+  return [RECRUIT_BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, ...(recruit.pending ? [CONFIRM_BTN, CANCEL_BTN] : []), ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
 }
 function isClickable(p) {
   if (screen === 'title') return titleButtons.some(b => hit(b, p));
@@ -103,9 +107,10 @@ function isClickable(p) {
 canvas.addEventListener('pointermove', e => {
   const p = toArt(e);
   hover = screen === 'main' ? hubIndexAt(p) : -1;
+  plusHover = screen === 'section' && openSection.name === 'Recruit' && hit(PLUS_BTN, p);
   canvas.style.cursor = isClickable(p) ? 'pointer' : 'default';
 });
-canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; });
+canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; });
 canvas.addEventListener('pointerdown', e => {
   const p = toArt(e);
   if (screen === 'title') {
@@ -123,6 +128,7 @@ canvas.addEventListener('pointerup', e => {
     openSectionAt(pressed);
   }
   pressed = -1;
+  plusPressed = false;
 });
 
 function drawArt(img, w, h) {
@@ -298,6 +304,7 @@ function handleSectionDown(p) {
   }
   if (hit(RECRUIT_BACK, p)) { cancelPending(); screen = 'main'; }
   else if (hit(DECK_RECT, p)) recruit.deckOpen = true;
+  else if (hit(PLUS_BTN, p)) { plusPressed = true; recruit.movesLeft = recruit.movesMax; }
   else {
     if (recruit.pending && hit(CONFIRM_BTN, p)) { confirmPending(); return; }
     if (recruit.pending && hit(CANCEL_BTN, p)) { cancelPending(); return; }
@@ -330,6 +337,9 @@ function drawRecruit() {
   artText(String(recruit.hands), HANDS_BOX.x + HANDS_BOX.w / 2, HANDS_BOX.y + 62, 44, INK);
 
   shade(MOVES_AREA, PANEL);
+  if (PLUS_IMG.complete) ctx.drawImage(PLUS_IMG, offsetX + PLUS_BTN.x * scale, offsetY + PLUS_BTN.y * scale, PLUS_BTN.w * scale, PLUS_BTN.h * scale);
+  if (plusPressed) shade(PLUS_BTN, 'rgba(0,0,0,0.55)');
+  else if (plusHover) shade(PLUS_BTN, 'rgba(255,255,255,0.2)');
   for (let i = 0; i < recruit.movesMax; i++) {
     ctx.beginPath();
     ctx.arc(offsetX + (812 + i * 67) * scale, offsetY + 70 * scale, 28 * scale, 0, Math.PI * 2);
