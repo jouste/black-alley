@@ -356,7 +356,6 @@ function drawRecruit() {
           ctx.fillRect(-w / 2, -h / 2, w, h);
         }
         ctx.restore();
-        if (card.mult > 1) artText(`x${card.mult}`, s.x + s.w - 12, s.y + 24, 26, '#fff', 'right');
     }
   });
 

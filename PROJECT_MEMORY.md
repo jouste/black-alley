@@ -45,12 +45,12 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Name box (`NAME_BOX`) shows `recruit.name`. Hands box (`HANDS_BOX`) shows `recruit.hands`. The art is repainted with `shade()` first to cover the baked-in text.
   - Moves: four circles (`MOVE_BUTTONS` are the clickable regions). Filled = remaining (`recruit.movesLeft`). The player starts with 4 moves (`movesMax`). Each click calls `useMove(name)`, which spends one move.
     - `draw` deals one card from the deck, up to `HAND_MAX` (6), one card after `DEAL_DELAY_MS` (350 ms). It does nothing, and spends no move, when the hand is full or another deal is still running (`activeDeals`).
-    - `match` needs exactly two selected cards of the same kind. It merges them into one card (`matchSelected`) whose `mult` is the sum of both (a plain card has `mult` 1), shown as an `xN` badge. The hand closes up to one fewer slot. An invalid selection spends no move.
+    - `match` needs exactly two selected cards of the same kind. It merges them into one card (`matchSelected`) whose `mult` is the sum of both (a plain card has `mult` 1). The `mult` value is stored but not shown on the card. The hand closes up to one fewer slot. An invalid selection spends no move.
     - `destroy` is choose-then-confirm: clicking it sets `recruit.pending = 'destroy'` (no move spent) and shows `cancel` and `confirm` buttons (`CANCEL_BTN`, `CONFIRM_BTN`). Pick exactly two cards, then `confirm` removes them (`destroySelected`) and spends the move. `cancel`, `back`, or another move button clears the pending state and selection.
     - `score` only spends a move and logs. Its rules are not defined yet.
     - When the last move is spent (`spendMove`, `movesLeft` reaches 0), empty hand slots are refilled with new `coin` cards one at a time (`dealCoinsToEmptySlots`), waiting `DEAL_DELAY_MS` (350 ms) before each card.
   - Deck (`DECK_RECT`): opens an overlay (`drawDeckOverlay`) showing the remaining cards as card images in a 7-per-row grid. `close` (`DECK_CLOSE`) closes it.
-  - Hand cards are drawn rotated by a random angle of up to `CARD_TILT_DEG` (3°) either way, fixed when the card is made (`makeCard`). The empty slot frames stay straight. The `xN` badge is not rotated.
+  - Hand cards are drawn rotated by a random angle of up to `CARD_TILT_DEG` (3°) either way, fixed when the card is made (`makeCard`). The empty slot frames stay straight.
   - Clicking a hand card toggles it in `recruit.selected` (a Set of slot indexes). Selected cards get a `rgba(255,255,255,0.3)` overlay to look brighter.
   - `back` (`RECRUIT_BACK`, 900, 330, 140x56) returns to `'main'`.
   - Deck contents come from `DECK_COUNTS` (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death, 1 envelope, 3 sneak; 17 cards). Each card key maps to `cards/ba_card_<key>.png` (164x230).
