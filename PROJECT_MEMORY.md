@@ -48,6 +48,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
     - `match` needs exactly two selected cards of the same kind. It merges them into one card (`matchSelected`) whose `mult` is the sum of both (a plain card has `mult` 1), shown as an `xN` badge. The hand closes up to one fewer slot. An invalid selection spends no move.
     - `destroy` is choose-then-confirm: clicking it sets `recruit.pending = 'destroy'` (no move spent) and shows `cancel` and `confirm` buttons (`CANCEL_BTN`, `CONFIRM_BTN`). Pick exactly two cards, then `confirm` removes them (`destroySelected`) and spends the move. `cancel`, `back`, or another move button clears the pending state and selection.
     - `score` only spends a move and logs. Its rules are not defined yet.
+    - When the last move is spent (`spendMove`, `movesLeft` reaches 0), empty hand slots are refilled with new `coin` cards one at a time (`dealCoinsToEmptySlots`), waiting `DEAL_DELAY_MS` (35 ms) before each card.
   - Deck (`DECK_RECT`): opens an overlay (`drawDeckOverlay`) showing the remaining cards as card images in a 7-per-row grid. `close` (`DECK_CLOSE`) closes it.
   - Hand slots (`HAND_SLOTS`): 6 slots, each 164x230 (matches `cards/ba_card_*.png`), at x 28 + i*174, y 425. Each slot draws `cards/ba_card_slot.png` at 80% size, centered in the slot, then its card image from `CARD_IMGS` at full slot size on top.
   - Clicking a hand card toggles it in `recruit.selected` (a Set of slot indexes). Selected cards get a `rgba(255,255,255,0.3)` overlay to look brighter.
