@@ -48,7 +48,7 @@ const HAND_AREA = { x: 184, y: 424, w: 668, h: 232 };
 const HAND_MAX = 6, INITIAL_DEAL = 4;
 const HAND_SLOTS = Array.from({ length: HAND_MAX }, (_, i) => ({ x: 28 + i * 174, y: 425, w: 164, h: 230 }));
 const PANEL = '#3f5b54', CARD = '#51756c', INK = '#0a0a0f';
-const DECK_COUNTS = { dagger: 3, guard: 2, candle: 2, coin: 3, omen: 2, death: 1 };
+const DECK_COUNTS = { dagger: 3, guard: 2, candle: 2, coin: 3, omen: 2, death: 1, envelope: 1 };
 const CARD_NAMES = Object.entries(DECK_COUNTS).flatMap(([name, n]) => Array(n).fill(name));
 const CARD_IMGS = Object.fromEntries(Object.keys(DECK_COUNTS).map(k => [k, loadImage(`cards/ba_card_${k}.png`)]));
 const SLOT_IMG = loadImage('cards/ba_card_slot.png');

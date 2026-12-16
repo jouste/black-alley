@@ -50,7 +50,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Hand slots (`HAND_SLOTS`): 6 slots, each 164x230 (matches `cards/ba_card_*.png`), at x 28 + i*174, y 425. Each slot draws `cards/ba_card_slot.png` at 80% size, centered in the slot, then its card image from `CARD_IMGS` at full slot size on top.
   - Clicking a hand card toggles it in `recruit.selected` (a Set of slot indexes). Selected cards get a `rgba(255,255,255,0.3)` overlay to look brighter.
   - `back` (`RECRUIT_BACK`, 900, 330, 140x56) returns to `'main'`.
-  - Deck contents come from `DECK_COUNTS` (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death). Each card key maps to `cards/ba_card_<key>.png` (164x230).
+  - Deck contents come from `DECK_COUNTS` (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death, 1 envelope). Each card key maps to `cards/ba_card_<key>.png` (164x230).
 
 - Game state for the Recruit screen lives in the `recruit` object in `game.js`. Nothing is saved between page loads.
 
