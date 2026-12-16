@@ -60,6 +60,7 @@ const recruit = {
   movesLeft: 3,
   deck: [...CARD_NAMES],
   hand: [],
+  selected: new Set(),
   deckOpen: false,
 };
 
@@ -82,7 +83,7 @@ function hubIndexAt(p) { return sections.findIndex(s => hit(s, p)); }
 function sectionTargets() {
   if (openSection.name !== 'Recruit') return [BACK];
   if (recruit.deckOpen) return [DECK_CLOSE];
-  return [RECRUIT_BACK, DECK_RECT, ...MOVE_BUTTONS];
+  return [RECRUIT_BACK, DECK_RECT, ...MOVE_BUTTONS, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
 }
 function isClickable(p) {
   if (screen === 'title') return titleButtons.some(b => hit(b, p));
@@ -196,7 +197,12 @@ function handleSectionDown(p) {
   else if (hit(DECK_RECT, p)) recruit.deckOpen = true;
   else {
     const m = MOVE_BUTTONS.find(b => hit(b, p));
-    if (m) useMove(m.name);
+    if (m) { useMove(m.name); return; }
+    const slot = HAND_SLOTS.findIndex((s, i) => i < recruit.hand.length && hit(s, p));
+    if (slot !== -1) {
+      if (recruit.selected.has(slot)) recruit.selected.delete(slot);
+      else recruit.selected.add(slot);
+    }
   }
 }
 
@@ -236,6 +242,7 @@ function drawRecruit() {
     ctx.strokeRect(offsetX + s.x * scale, offsetY + s.y * scale, s.w * scale, s.h * scale);
     if (card && CARD_IMGS[card].complete) {
         ctx.drawImage(CARD_IMGS[card], offsetX + s.x * scale, offsetY + s.y * scale, s.w * scale, s.h * scale);
+        if (recruit.selected.has(i)) shade(s, 'rgba(255,255,255,0.3)');
     }
   });
 
