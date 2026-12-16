@@ -185,6 +185,14 @@ function matchSelected() {
   return true;
 }
 
+// Removes exactly two selected cards from the hand.
+function destroySelected() {
+  if (recruit.selected.size !== 2) return false;
+  recruit.hand = recruit.hand.filter((_, i) => !recruit.selected.has(i));
+  recruit.selected.clear();
+  return true;
+}
+
 function useMove(name) {
   if (recruit.movesLeft === 0) return;
   // Draw does nothing when every hand slot is full, so no move is spent.
@@ -193,6 +201,7 @@ function useMove(name) {
     dealUpTo(recruit.hand.length + 1);
   }
   if (name === 'match' && !matchSelected()) return;
+  if (name === 'destroy' && !destroySelected()) return;
   recruit.movesLeft--;
   console.log(name);
 }

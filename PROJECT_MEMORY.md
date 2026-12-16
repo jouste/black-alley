@@ -46,7 +46,8 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Moves: four circles (`MOVE_BUTTONS` are the clickable regions). Filled = remaining (`recruit.movesLeft`). Each click calls `useMove(name)`, which spends one move.
     - `draw` deals one card, up to `HAND_MAX` (6). It does nothing, and spends no move, when the hand is full.
     - `match` needs exactly two selected cards of the same kind. It merges them into one card (`matchSelected`) whose `mult` is the sum of both (a plain card has `mult` 1), shown as an `xN` badge. The hand closes up to one fewer slot. An invalid selection spends no move.
-    - `destroy` and `score` only spend a move and log. Their rules are not defined yet.
+    - `destroy` needs exactly two selected cards (`destroySelected`) and removes them from the hand. Any other selection spends no move.
+    - `score` only spends a move and logs. Its rules are not defined yet.
   - Deck (`DECK_RECT`): opens an overlay (`drawDeckOverlay`) showing the remaining cards as card images in a 7-per-row grid. `close` (`DECK_CLOSE`) closes it.
   - Hand slots (`HAND_SLOTS`): 6 slots, each 164x230 (matches `cards/ba_card_*.png`), at x 28 + i*174, y 425. Each slot draws `cards/ba_card_slot.png` at 80% size, centered in the slot, then its card image from `CARD_IMGS` at full slot size on top.
   - Clicking a hand card toggles it in `recruit.selected` (a Set of slot indexes). Selected cards get a `rgba(255,255,255,0.3)` overlay to look brighter.
