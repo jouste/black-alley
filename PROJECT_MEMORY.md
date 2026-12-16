@@ -17,7 +17,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 | `index.html` | Page shell. Contains a `<canvas id="game">`, links `style.css`, and loads `game.js`. |
 | `style.css` | Makes the body and canvas full-screen, with a dark background and no scrolling or touch gestures. |
 | `game.js` | Game loop, screen state, and all input. Sizes the canvas, draws the current screen's art, and handles hover, press, and click. |
-| `cards/ba_card_*.png` | Card art (164x230): candle, coin, dagger, death, envelope, guard, omen, sneak. |
+| `cards/ba_card_*.png` | Card art (164x230): candle, coin, dagger, death, envelope, guard, omen, sneak. `ba_card_slot.png` (126x196) is the empty hand-slot frame. |
 | `screens/title-screen.png` | Title art (1083x698) with "Black Alley" and the "new game" and "continue" buttons already painted in. |
 | `screens/main-screen.png` | Main hub art (1091x706) with three panels: Recruit, Scheme, Stalk. |
 | `screens/recruit-screen01.png` | Recruit screen art (1091x706). Name, hands, moves, and hand-slot text are painted over at runtime. |
@@ -47,7 +47,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
     - `draw` deals one card, up to `HAND_MAX` (6). It does nothing, and spends no move, when the hand is full.
     - `destroy`, `match`, and `score` only spend a move and log. Their rules are not defined yet.
   - Deck (`DECK_RECT`): opens an overlay (`drawDeckOverlay`) showing the remaining cards as card images in a 7-per-row grid. `close` (`DECK_CLOSE`) closes it.
-  - Hand slots (`HAND_SLOTS`): 6 slots, each 164x230 (matches `cards/ba_card_*.png`), at x 28 + i*174, y 425. Each slot draws its card image from `CARD_IMGS`.
+  - Hand slots (`HAND_SLOTS`): 6 slots, each 164x230 (matches `cards/ba_card_*.png`), at x 28 + i*174, y 425. Each slot draws `cards/ba_card_slot.png` at 80% size, centered in the slot, then its card image from `CARD_IMGS` at full slot size on top.
   - Clicking a hand card toggles it in `recruit.selected` (a Set of slot indexes). Selected cards get a `rgba(255,255,255,0.3)` overlay to look brighter.
   - `back` (`RECRUIT_BACK`, 900, 330, 140x56) returns to `'main'`.
   - Deck contents come from `DECK_COUNTS` (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death). Each card key maps to `cards/ba_card_<key>.png` (164x230).

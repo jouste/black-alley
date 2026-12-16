@@ -51,6 +51,7 @@ const PANEL = '#3f5b54', CARD = '#51756c', INK = '#0a0a0f';
 const DECK_COUNTS = { dagger: 3, guard: 2, candle: 2, coin: 3, omen: 2, death: 1 };
 const CARD_NAMES = Object.entries(DECK_COUNTS).flatMap(([name, n]) => Array(n).fill(name));
 const CARD_IMGS = Object.fromEntries(Object.keys(DECK_COUNTS).map(k => [k, loadImage(`cards/ba_card_${k}.png`)]));
+const SLOT_IMG = loadImage('cards/ba_card_slot.png');
 
 // Placeholder recruit state. Rules for moves and dealing are not defined yet.
 const recruit = {
@@ -237,9 +238,8 @@ function drawRecruit() {
   shade(HAND_AREA, PANEL);
   HAND_SLOTS.forEach((s, i) => {
     const card = recruit.hand[i];
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 4 * scale;
-    ctx.strokeRect(offsetX + s.x * scale, offsetY + s.y * scale, s.w * scale, s.h * scale);
+    const inset = 0.1;
+    ctx.drawImage(SLOT_IMG, offsetX + (s.x + s.w * inset) * scale, offsetY + (s.y + s.h * inset) * scale, s.w * 0.8 * scale, s.h * 0.8 * scale);
     if (card && CARD_IMGS[card].complete) {
         ctx.drawImage(CARD_IMGS[card], offsetX + s.x * scale, offsetY + s.y * scale, s.w * scale, s.h * scale);
         if (recruit.selected.has(i)) shade(s, 'rgba(255,255,255,0.3)');
