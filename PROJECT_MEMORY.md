@@ -17,8 +17,10 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 | `index.html` | Page shell. Contains a `<canvas id="game">`, links `style.css`, and loads `game.js`. |
 | `style.css` | Makes the body and canvas full-screen, with a dark background and no scrolling or touch gestures. |
 | `game.js` | Game loop, screen state, and all input. Sizes the canvas, draws the current screen's art, and handles hover, press, and click. |
+| `cards/ba_card_*.png` | Card art (164x230): candle, coin, dagger, death, envelope, guard, omen, sneak. |
 | `screens/title-screen.png` | Title art (1083x698) with "Black Alley" and the "new game" and "continue" buttons already painted in. |
 | `screens/main-screen.png` | Main hub art (1091x706) with three panels: Recruit, Scheme, Stalk. |
+| `screens/recruit-screen01.png` | Recruit screen art (1091x706). Name, hands, moves, and hand-slot text are painted over at runtime. |
 | `README.md` | Short description and local run command. |
 | `.github/workflows/pages.yml` | GitHub Pages deploy workflow. |
 | `.github/copilot-instructions.md` | Tells Copilot chats to read and update this file. |
@@ -37,8 +39,19 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Hover: `hover` is set on pointer move. The panel is overlaid with `rgba(255,255,255,0.2)`.
   - Press: `pressed` is set on pointer down. The panel is overlaid with `rgba(0,0,0,0.55)`.
   - Release on the same panel opens `'section'` with `openSection` set to that section.
-- Section screen: a placeholder that shows the section name and a `back` button (`BACK`, 30, 30, 140x56) that returns to `'main'`. There is no section content yet.
-- There is no gameplay or game state yet.
+- Section screen: a placeholder that shows the section name and a `back` button (`BACK`, 30, 30, 140x56) that returns to `'main'`. Used by Scheme and Stalk.
+- Recruit screen (`drawRecruit`, art `recruit-screen01.png`):
+  - Entering it calls `dealUpTo(INITIAL_DEAL)` (4 cards), filling the hand from the deck.
+  - Name box (`NAME_BOX`) shows `recruit.name`. Hands box (`HANDS_BOX`) shows `recruit.hands`. The art is repainted with `shade()` first to cover the baked-in text.
+  - Moves: four circles (`MOVE_BUTTONS` are the clickable regions). Filled = remaining (`recruit.movesLeft`). Each click calls `useMove(name)`, which spends one move.
+    - `draw` deals one card, up to `HAND_MAX` (6). It does nothing, and spends no move, when the hand is full.
+    - `destroy`, `match`, and `score` only spend a move and log. Their rules are not defined yet.
+  - Deck (`DECK_RECT`): opens an overlay (`drawDeckOverlay`) listing remaining cards. `close` (`DECK_CLOSE`) closes it.
+  - Hand slots (`HAND_SLOTS`): 6 slots, each 164x230 (matches `cards/ba_card_*.png`), at x 28 + i*174, y 425. Each slot draws its card image from `CARD_IMGS`.
+  - `back` (`RECRUIT_BACK`, 900, 330, 140x56) returns to `'main'`.
+  - Deck contents come from `DECK_COUNTS` (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death). Each card key maps to `cards/ba_card_<key>.png` (164x230).
+
+- Game state for the Recruit screen lives in the `recruit` object in `game.js`. Nothing is saved between page loads.
 
 
 
@@ -69,3 +82,5 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 - Added this memory file and `.github/copilot-instructions.md`.
 - Replaced the text title with `screens/title-screen.png` and added clickable "new game" and "continue" buttons (placeholders). Uncommitted at time of writing.
 - Added `screens/main-screen.png` hub with Recruit, Scheme, and Stalk panels (hover brightens, press darkens, click opens a placeholder section screen with back). "new game" now opens the hub. Uncommitted at time of writing.
+- Added the card images in `cards/` and sized the hand slots to match (164x230). Moved the Recruit back button above the 6th slot. Set the deck to 13 cards (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death). Verified in browser with no JS errors. Uncommitted at time of writing.
+

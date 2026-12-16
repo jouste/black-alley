@@ -8,6 +8,7 @@ function loadImage(src) {
 }
 const titleImg = loadImage('screens/title-screen.png');
 const mainImg = loadImage('screens/main-screen.png');
+const recruitImg = loadImage('screens/recruit-screen01.png');
 
 // Art is drawn at its native size; all hit areas use the same pixel space.
 const TITLE_W = 1083, TITLE_H = 698;
@@ -29,6 +30,39 @@ const sections = [
 ];
 const BACK = { x: 30, y: 30, w: 140, h: 56 };
 
+// Recruit screen layout, in art pixels.
+const RECRUIT_BACK = { x: 900, y: 330, w: 140, h: 56 };
+const DECK_RECT = { x: 22, y: 110, w: 150, h: 215 };
+const DECK_PANEL = { x: 120, y: 80, w: 850, h: 500 };
+const DECK_CLOSE = { x: 405, y: 500, w: 140, h: 44 };
+const NAME_BOX = { x: 256, y: 39, w: 212, h: 62 };
+const HANDS_BOX = { x: 440, y: 240, w: 108, h: 94 };
+const MOVES_AREA = { x: 780, y: 40, w: 270, h: 64 };
+const MOVE_BUTTONS = [
+  { name: 'draw', x: 652, y: 122, w: 148, h: 62 },
+  { name: 'destroy', x: 822, y: 122, w: 146, h: 62 },
+  { name: 'match', x: 652, y: 195, w: 148, h: 62 },
+  { name: 'score', x: 822, y: 195, w: 146, h: 62 },
+];
+const HAND_AREA = { x: 184, y: 424, w: 668, h: 232 };
+const HAND_MAX = 6, INITIAL_DEAL = 4;
+const HAND_SLOTS = Array.from({ length: HAND_MAX }, (_, i) => ({ x: 28 + i * 174, y: 425, w: 164, h: 230 }));
+const PANEL = '#3f5b54', CARD = '#51756c', INK = '#0a0a0f';
+const DECK_COUNTS = { dagger: 3, guard: 2, candle: 2, coin: 3, omen: 2, death: 1 };
+const CARD_NAMES = Object.entries(DECK_COUNTS).flatMap(([name, n]) => Array(n).fill(name));
+const CARD_IMGS = Object.fromEntries(Object.keys(DECK_COUNTS).map(k => [k, loadImage(`cards/ba_card_${k}.png`)]));
+
+// Placeholder recruit state. Rules for moves and dealing are not defined yet.
+const recruit = {
+  name: 'NAME.',
+  hands: 1,
+  movesMax: 4,
+  movesLeft: 3,
+  deck: [...CARD_NAMES],
+  hand: [],
+  deckOpen: false,
+};
+
 function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
 addEventListener('resize', resize); resize();
 
@@ -45,10 +79,15 @@ function toArt(e) {
 }
 function hit(r, p) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
 function hubIndexAt(p) { return sections.findIndex(s => hit(s, p)); }
+function sectionTargets() {
+  if (openSection.name !== 'Recruit') return [BACK];
+  if (recruit.deckOpen) return [DECK_CLOSE];
+  return [RECRUIT_BACK, DECK_RECT, ...MOVE_BUTTONS];
+}
 function isClickable(p) {
   if (screen === 'title') return titleButtons.some(b => hit(b, p));
   if (screen === 'main') return hubIndexAt(p) !== -1;
-  return hit(BACK, p);
+  return sectionTargets().some(r => hit(r, p));
 }
 
 canvas.addEventListener('pointermove', e => {
@@ -64,15 +103,14 @@ canvas.addEventListener('pointerdown', e => {
     if (b) b.onClick();
   } else if (screen === 'main') {
     pressed = hubIndexAt(p);
-  } else if (hit(BACK, p)) {
-    screen = 'main';
+  } else {
+    handleSectionDown(p);
   }
 });
 canvas.addEventListener('pointerup', e => {
   const p = toArt(e);
   if (screen === 'main' && pressed !== -1 && hubIndexAt(p) === pressed) {
-    openSection = sections[pressed];
-    screen = 'section';
+    openSectionAt(pressed);
   }
   pressed = -1;
 });
@@ -107,16 +145,114 @@ function draw() {
       if (i === pressed) shade(s, 'rgba(0,0,0,0.55)');
       else if (i === hover) shade(s, 'rgba(255,255,255,0.2)');
     });
+  } else if (openSection.name === 'Recruit') {
+    drawRecruit();
   } else {
-    ctx.fillStyle = '#1b2b28';
-    ctx.fillRect(offsetX, offsetY, MAIN_W * scale, MAIN_H * scale);
-    ctx.fillStyle = '#ddd';
-    ctx.font = `${MAIN_H * scale * 0.12}px monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(openSection.name, offsetX + (MAIN_W / 2) * scale, offsetY + (MAIN_H / 2) * scale);
-    drawLabelBox(BACK, 'back');
+    drawPlaceholder();
   }
   requestAnimationFrame(draw);
 }
 draw();
+
+function artText(str, x, y, size, color, align = 'center') {
+  ctx.fillStyle = color;
+  ctx.font = `${size * scale}px monospace`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(str, offsetX + x * scale, offsetY + y * scale);
+}
+
+function openSectionAt(i) {
+  openSection = sections[i];
+  if (openSection.name === 'Recruit') dealUpTo(INITIAL_DEAL);
+  screen = 'section';
+}
+
+function dealUpTo(n) {
+  while (recruit.hand.length < n && recruit.deck.length) recruit.hand.push(recruit.deck.shift());
+}
+
+function useMove(name) {
+  if (recruit.movesLeft === 0) return;
+  // Draw does nothing when every hand slot is full, so no move is spent.
+  if (name === 'draw') {
+    if (recruit.hand.length >= HAND_MAX) return;
+    dealUpTo(recruit.hand.length + 1);
+  }
+  recruit.movesLeft--;
+  console.log(name);
+}
+
+function handleSectionDown(p) {
+  if (openSection.name !== 'Recruit') {
+    if (hit(BACK, p)) screen = 'main';
+    return;
+  }
+  if (recruit.deckOpen) {
+    if (hit(DECK_CLOSE, p)) recruit.deckOpen = false;
+    return;
+  }
+  if (hit(RECRUIT_BACK, p)) screen = 'main';
+  else if (hit(DECK_RECT, p)) recruit.deckOpen = true;
+  else {
+    const m = MOVE_BUTTONS.find(b => hit(b, p));
+    if (m) useMove(m.name);
+  }
+}
+
+function drawPlaceholder() {
+  ctx.fillStyle = '#1b2b28';
+  ctx.fillRect(offsetX, offsetY, MAIN_W * scale, MAIN_H * scale);
+  artText(openSection.name, MAIN_W / 2, MAIN_H / 2, 85, '#ddd');
+  drawLabelBox(BACK, 'back');
+}
+
+function drawRecruit() {
+  drawArt(recruitImg, MAIN_W, MAIN_H);
+
+  shade({ x: NAME_BOX.x + 4, y: NAME_BOX.y + 4, w: NAME_BOX.w - 8, h: NAME_BOX.h - 8 }, CARD);
+  artText(recruit.name, NAME_BOX.x + NAME_BOX.w / 2, NAME_BOX.y + NAME_BOX.h / 2, 32, INK);
+
+  shade({ x: HANDS_BOX.x + 4, y: HANDS_BOX.y + 4, w: HANDS_BOX.w - 8, h: HANDS_BOX.h - 8 }, CARD);
+  artText('hands:', HANDS_BOX.x + HANDS_BOX.w / 2, HANDS_BOX.y + 26, 20, INK);
+  artText(String(recruit.hands), HANDS_BOX.x + HANDS_BOX.w / 2, HANDS_BOX.y + 62, 44, INK);
+
+  shade(MOVES_AREA, PANEL);
+  for (let i = 0; i < recruit.movesMax; i++) {
+    ctx.beginPath();
+    ctx.arc(offsetX + (812 + i * 67) * scale, offsetY + 70 * scale, 28 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = i < recruit.movesLeft ? '#7fa097' : '#213a34';
+    ctx.fill();
+    ctx.lineWidth = 3 * scale;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+  }
+
+  shade(HAND_AREA, PANEL);
+  HAND_SLOTS.forEach((s, i) => {
+    const card = recruit.hand[i];
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4 * scale;
+    ctx.strokeRect(offsetX + s.x * scale, offsetY + s.y * scale, s.w * scale, s.h * scale);
+    if (card && CARD_IMGS[card].complete) {
+        ctx.drawImage(CARD_IMGS[card], offsetX + s.x * scale, offsetY + s.y * scale, s.w * scale, s.h * scale);
+    }
+  });
+
+  drawLabelBox(RECRUIT_BACK, 'back');
+  if (recruit.deckOpen) drawDeckOverlay();
+}
+
+function drawDeckOverlay() {
+  shade({ x: 0, y: 0, w: MAIN_W, h: MAIN_H }, 'rgba(0,0,0,0.7)');
+  shade(DECK_PANEL, '#1b2b28');
+  artText(`remaining cards: ${recruit.deck.length}`, DECK_PANEL.x + DECK_PANEL.w / 2, DECK_PANEL.y + 40, 30, '#ddd');
+  if (recruit.deck.length === 0) {
+    artText('deck is empty', DECK_PANEL.x + DECK_PANEL.w / 2, DECK_PANEL.y + 150, 26, '#ddd');
+  }
+  recruit.deck.forEach((name, i) => {
+    const col = i % 3, row = Math.floor(i / 3);
+    artText(name[0].toUpperCase() + name.slice(1), DECK_PANEL.x + 60 + col * 270, DECK_PANEL.y + 110 + row * 44, 26, '#ddd', 'left');
+  });
+  drawLabelBox(DECK_CLOSE, 'close');
+}
