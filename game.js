@@ -250,9 +250,16 @@ function drawDeckOverlay() {
   if (recruit.deck.length === 0) {
     artText('deck is empty', DECK_PANEL.x + DECK_PANEL.w / 2, DECK_PANEL.y + 150, 26, '#ddd');
   }
+  const cw = 105, ch = 147, gap = 10, perRow = 7;
+  const startX = DECK_PANEL.x + (DECK_PANEL.w - (perRow * cw + (perRow - 1) * gap)) / 2;
   recruit.deck.forEach((name, i) => {
-    const col = i % 3, row = Math.floor(i / 3);
-    artText(name[0].toUpperCase() + name.slice(1), DECK_PANEL.x + 60 + col * 270, DECK_PANEL.y + 110 + row * 44, 26, '#ddd', 'left');
+    const img = CARD_IMGS[name];
+    if (!img.complete) return;
+    const col = i % perRow, row = Math.floor(i / perRow);
+    ctx.drawImage(img,
+      offsetX + (startX + col * (cw + gap)) * scale,
+      offsetY + (DECK_PANEL.y + 70 + row * (ch + gap)) * scale,
+      cw * scale, ch * scale);
   });
   drawLabelBox(DECK_CLOSE, 'close');
 }

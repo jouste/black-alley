@@ -46,7 +46,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Moves: four circles (`MOVE_BUTTONS` are the clickable regions). Filled = remaining (`recruit.movesLeft`). Each click calls `useMove(name)`, which spends one move.
     - `draw` deals one card, up to `HAND_MAX` (6). It does nothing, and spends no move, when the hand is full.
     - `destroy`, `match`, and `score` only spend a move and log. Their rules are not defined yet.
-  - Deck (`DECK_RECT`): opens an overlay (`drawDeckOverlay`) listing remaining cards. `close` (`DECK_CLOSE`) closes it.
+  - Deck (`DECK_RECT`): opens an overlay (`drawDeckOverlay`) showing the remaining cards as card images in a 7-per-row grid. `close` (`DECK_CLOSE`) closes it.
   - Hand slots (`HAND_SLOTS`): 6 slots, each 164x230 (matches `cards/ba_card_*.png`), at x 28 + i*174, y 425. Each slot draws its card image from `CARD_IMGS`.
   - `back` (`RECRUIT_BACK`, 900, 330, 140x56) returns to `'main'`.
   - Deck contents come from `DECK_COUNTS` (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death). Each card key maps to `cards/ba_card_<key>.png` (164x230).
