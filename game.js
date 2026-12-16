@@ -304,7 +304,7 @@ function handleSectionDown(p) {
   }
   if (hit(RECRUIT_BACK, p)) { cancelPending(); screen = 'main'; }
   else if (hit(DECK_RECT, p)) recruit.deckOpen = true;
-  else if (hit(PLUS_BTN, p)) { plusPressed = true; recruit.movesLeft = recruit.movesMax; }
+  else if (hit(PLUS_BTN, p)) { plusPressed = true; recruit.movesLeft = recruit.movesMax; recruit.hands++; }
   else {
     if (recruit.pending && hit(CONFIRM_BTN, p)) { confirmPending(); return; }
     if (recruit.pending && hit(CANCEL_BTN, p)) { cancelPending(); return; }
