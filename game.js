@@ -24,7 +24,8 @@ const titleButtons = [
   { x: 693, y: 474, w: 242, h: 108, onClick: () => console.log('continue') },
 ];
 const sections = [
-  { name: 'Recruit', x: 10, y: 8, w: 345, h: 687 },
+  { name: 'Recruit', x: 10, y: 8, w: 345, h: 540 },
+  { name: 'Roster', x: 10, y: 556, w: 345, h: 138 },
   { name: 'Scheme', x: 362, y: 8, w: 371, h: 687 },
   { name: 'Stalk', x: 740, y: 8, w: 345, h: 687 },
 ];

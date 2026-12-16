@@ -19,7 +19,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 | `game.js` | Game loop, screen state, and all input. Sizes the canvas, draws the current screen's art, and handles hover, press, and click. |
 | `cards/ba_card_*.png` | Card art (164x230): candle, coin, dagger, death, envelope, guard, omen, sneak. `ba_card_slot.png` (126x196) is the empty hand-slot frame. |
 | `screens/title-screen.png` | Title art (1083x698) with "Black Alley" and the "new game" and "continue" buttons already painted in. |
-| `screens/main-screen.png` | Main hub art (1091x706) with three panels: Recruit, Scheme, Stalk. |
+| `screens/main-screen.png` | Main hub art (1091x706) with four panels: Recruit, Roster, Scheme, Stalk. |
 | `screens/recruit-screen01.png` | Recruit screen art (1091x706). Name, hands, moves, and hand-slot text are painted over at runtime. |
 | `README.md` | Short description and local run command. |
 | `.github/workflows/pages.yml` | GitHub Pages deploy workflow. |
@@ -35,11 +35,11 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - "new game" (693, 350, 242x102) goes to `'main'`.
   - "continue" (693, 474, 242x108) logs `continue`. It's a placeholder.
 - Main hub (`sections`, art 1091x706):
-  - Recruit (10, 8, 345x687), Scheme (362, 8, 371x687), Stalk (740, 8, 345x687).
+  - Recruit (10, 8, 345x540), Roster (10, 556, 345x138), Scheme (362, 8, 371x687), Stalk (740, 8, 345x687). Recruit stops above Roster so the two do not overlap.
   - Hover: `hover` is set on pointer move. The panel is overlaid with `rgba(255,255,255,0.2)`.
   - Press: `pressed` is set on pointer down. The panel is overlaid with `rgba(0,0,0,0.55)`.
   - Release on the same panel opens `'section'` with `openSection` set to that section.
-- Section screen: a placeholder that shows the section name and a `back` button (`BACK`, 30, 30, 140x56) that returns to `'main'`. Used by Scheme and Stalk.
+- Section screen: a placeholder that shows the section name and a `back` button (`BACK`, 30, 30, 140x56) that returns to `'main'`. Used by Scheme, Stalk, and Roster.
 - Recruit screen (`drawRecruit`, art `recruit-screen01.png`):
   - Entering it calls `startRecruit()`: rebuilds the full deck from `CARD_NAMES`, shuffles it (`shuffle`), clears the hand, and deals `INITIAL_DEAL` (4) cards one at a time through `fillHand`.
   - Name box (`NAME_BOX`) shows `recruit.name`. Hands box (`HANDS_BOX`) shows `recruit.hands`. The art is repainted with `shade()` first to cover the baked-in text.
@@ -87,6 +87,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 - Initial scaffold commit (`4567d67`): title screen on canvas, Pages deploy workflow, README.
 - Added this memory file and `.github/copilot-instructions.md`.
 - Replaced the text title with `screens/title-screen.png` and added clickable "new game" and "continue" buttons (placeholders). Uncommitted at time of writing.
+- Added the Roster panel to the main hub (bottom-left, below Recruit) and shortened Recruit's hit area to make room. Roster behaves like the other sections and opens a placeholder. Uncommitted at time of writing.
 - Added `screens/main-screen.png` hub with Recruit, Scheme, and Stalk panels (hover brightens, press darkens, click opens a placeholder section screen with back). "new game" now opens the hub. Uncommitted at time of writing.
 - Added the card images in `cards/` and sized the hand slots to match (164x230). Moved the Recruit back button above the 6th slot. Set the deck to 13 cards (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death). Verified in browser with no JS errors. Uncommitted at time of writing.
 - Recruit: added a card-tilt, a 350 ms deal delay on every deal, a shuffled opening deal, coin refill after the last move, slot art at 80% size, an envelope, 3 sneak cards (17-card deck), and matched art (`MATCHED_IMGS`) for merged cards. Verified in browser with no JS errors. Uncommitted at time of writing.
