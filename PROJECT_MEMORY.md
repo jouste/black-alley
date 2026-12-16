@@ -43,7 +43,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 - Recruit screen (`drawRecruit`, art `recruit-screen01.png`):
   - Entering it calls `dealUpTo(INITIAL_DEAL)` (4 cards), filling the hand from the deck.
   - Name box (`NAME_BOX`) shows `recruit.name`. Hands box (`HANDS_BOX`) shows `recruit.hands`. The art is repainted with `shade()` first to cover the baked-in text.
-  - Moves: four circles (`MOVE_BUTTONS` are the clickable regions). Filled = remaining (`recruit.movesLeft`). Each click calls `useMove(name)`, which spends one move.
+  - Moves: four circles (`MOVE_BUTTONS` are the clickable regions). Filled = remaining (`recruit.movesLeft`). The player starts with 4 moves (`movesMax`). Each click calls `useMove(name)`, which spends one move.
     - `draw` deals one card, up to `HAND_MAX` (6). It does nothing, and spends no move, when the hand is full.
     - `match` needs exactly two selected cards of the same kind. It merges them into one card (`matchSelected`) whose `mult` is the sum of both (a plain card has `mult` 1), shown as an `xN` badge. The hand closes up to one fewer slot. An invalid selection spends no move.
     - `destroy` is choose-then-confirm: clicking it sets `recruit.pending = 'destroy'` (no move spent) and shows `cancel` and `confirm` buttons (`CANCEL_BTN`, `CONFIRM_BTN`). Pick exactly two cards, then `confirm` removes them (`destroySelected`) and spends the move. `cancel`, `back`, or another move button clears the pending state and selection.

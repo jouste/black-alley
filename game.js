@@ -60,7 +60,7 @@ const recruit = {
   name: 'NAME.',
   hands: 1,
   movesMax: 4,
-  movesLeft: 3,
+  movesLeft: 4,
   deck: [...CARD_NAMES],
   hand: [],
   selected: new Set(),
