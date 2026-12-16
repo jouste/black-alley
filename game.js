@@ -44,6 +44,8 @@ const MOVE_BUTTONS = [
   { name: 'match', x: 652, y: 195, w: 148, h: 62 },
   { name: 'score', x: 822, y: 195, w: 146, h: 62 },
 ];
+const CONFIRM_BTN = { x: 822, y: 362, w: 146, h: 50 };
+const CANCEL_BTN = { x: 652, y: 362, w: 148, h: 50 };
 const HAND_AREA = { x: 184, y: 424, w: 668, h: 232 };
 const HAND_MAX = 6, INITIAL_DEAL = 4;
 const HAND_SLOTS = Array.from({ length: HAND_MAX }, (_, i) => ({ x: 28 + i * 174, y: 425, w: 164, h: 230 }));
@@ -62,6 +64,7 @@ const recruit = {
   deck: [...CARD_NAMES],
   hand: [],
   selected: new Set(),
+  pending: null,
   deckOpen: false,
 };
 
@@ -84,7 +87,7 @@ function hubIndexAt(p) { return sections.findIndex(s => hit(s, p)); }
 function sectionTargets() {
   if (openSection.name !== 'Recruit') return [BACK];
   if (recruit.deckOpen) return [DECK_CLOSE];
-  return [RECRUIT_BACK, DECK_RECT, ...MOVE_BUTTONS, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
+  return [RECRUIT_BACK, DECK_RECT, ...MOVE_BUTTONS, ...(recruit.pending ? [CONFIRM_BTN, CANCEL_BTN] : []), ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
 }
 function isClickable(p) {
   if (screen === 'title') return titleButtons.some(b => hit(b, p));
@@ -201,9 +204,26 @@ function useMove(name) {
     dealUpTo(recruit.hand.length + 1);
   }
   if (name === 'match' && !matchSelected()) return;
-  if (name === 'destroy' && !destroySelected()) return;
+  if (name === 'destroy') {
+    // Destroy is chosen first, then cards are picked and confirmed; the move is spent on confirm.
+    recruit.pending = 'destroy';
+    recruit.selected.clear();
+    return;
+  }
   recruit.movesLeft--;
   console.log(name);
+}
+
+function cancelPending() {
+  recruit.pending = null;
+  recruit.selected.clear();
+}
+
+function confirmPending() {
+  if (recruit.pending === 'destroy' && destroySelected()) {
+    recruit.movesLeft--;
+    recruit.pending = null;
+  }
 }
 
 function handleSectionDown(p) {
@@ -215,11 +235,14 @@ function handleSectionDown(p) {
     if (hit(DECK_CLOSE, p)) recruit.deckOpen = false;
     return;
   }
-  if (hit(RECRUIT_BACK, p)) screen = 'main';
+  if (hit(RECRUIT_BACK, p)) { cancelPending(); screen = 'main'; }
   else if (hit(DECK_RECT, p)) recruit.deckOpen = true;
   else {
+    if (recruit.pending && hit(CONFIRM_BTN, p)) { confirmPending(); return; }
+    if (recruit.pending && hit(CANCEL_BTN, p)) { cancelPending(); return; }
     const m = MOVE_BUTTONS.find(b => hit(b, p));
-    if (m) { useMove(m.name); return; }
+    if (m) {
+      if (recruit.pending) cancelPending(); useMove(m.name); return; }
     const slot = HAND_SLOTS.findIndex((s, i) => i < recruit.hand.length && hit(s, p));
     if (slot !== -1) {
       if (recruit.selected.has(slot)) recruit.selected.delete(slot);
@@ -268,6 +291,11 @@ function drawRecruit() {
     }
   });
 
+  if (recruit.pending) {
+    shade({ x: CANCEL_BTN.x - 4, y: CANCEL_BTN.y - 4, w: CONFIRM_BTN.x + CONFIRM_BTN.w - CANCEL_BTN.x + 8, h: CANCEL_BTN.h + 8 }, PANEL);
+    drawLabelBox(CANCEL_BTN, 'cancel');
+    drawLabelBox(CONFIRM_BTN, recruit.selected.size === 2 ? 'confirm' : 'pick 2');
+  }
   drawLabelBox(RECRUIT_BACK, 'back');
   if (recruit.deckOpen) drawDeckOverlay();
 }
