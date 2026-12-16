@@ -48,12 +48,15 @@ const CONFIRM_BTN = { x: 822, y: 362, w: 146, h: 50 };
 const CANCEL_BTN = { x: 652, y: 362, w: 148, h: 50 };
 const HAND_AREA = { x: 184, y: 424, w: 668, h: 232 };
 const HAND_MAX = 6, INITIAL_DEAL = 4;
-const DEAL_DELAY_MS = 35;
+const DEAL_DELAY_MS = 350;
+const CARD_TILT_DEG = 3;
 const HAND_SLOTS = Array.from({ length: HAND_MAX }, (_, i) => ({ x: 28 + i * 174, y: 425, w: 164, h: 230 }));
 const PANEL = '#3f5b54', CARD = '#51756c', INK = '#0a0a0f';
-const DECK_COUNTS = { dagger: 3, guard: 2, candle: 2, coin: 3, omen: 2, death: 1, envelope: 1 };
+const DECK_COUNTS = { dagger: 3, guard: 2, candle: 2, coin: 3, omen: 2, death: 1, envelope: 1, sneak: 3 };
 const CARD_NAMES = Object.entries(DECK_COUNTS).flatMap(([name, n]) => Array(n).fill(name));
 const CARD_IMGS = Object.fromEntries(Object.keys(DECK_COUNTS).map(k => [k, loadImage(`cards/ba_card_${k}.png`)]));
+// Matched-card art (ba_card_<key>2.png). Death and envelope have no matched version.
+const MATCHED_IMGS = Object.fromEntries(['candle', 'coin', 'dagger', 'guard', 'omen', 'sneak'].map(k => [k, loadImage(`cards/ba_card_${k}2.png`)]));
 const SLOT_IMG = loadImage('cards/ba_card_slot.png');
 
 // Placeholder recruit state. Rules for moves and dealing are not defined yet.
@@ -170,12 +173,56 @@ function artText(str, x, y, size, color, align = 'center') {
 
 function openSectionAt(i) {
   openSection = sections[i];
-  if (openSection.name === 'Recruit') dealUpTo(INITIAL_DEAL);
+  if (openSection.name === 'Recruit') startRecruit();
   screen = 'section';
 }
 
-function dealUpTo(n) {
-  while (recruit.hand.length < n && recruit.deck.length) recruit.hand.push({ name: recruit.deck.shift(), mult: 1 });
+// Bumped on every new recruit visit so deals still running from an earlier visit stop.
+let dealRun = 0;
+// Number of deals still running; draw is ignored while one is in progress.
+let activeDeals = 0;
+
+function drawFromDeck() {
+  return recruit.deck.length ? makeCard(recruit.deck.shift()) : null;
+}
+
+// Each card gets a fixed random tilt, up to CARD_TILT_DEG either way, when it is created.
+function makeCard(name, mult = 1) {
+  return { name, mult, angle: (Math.random() * 2 - 1) * CARD_TILT_DEG * Math.PI / 180 };
+}
+
+// Shuffles the full deck, clears the hand, and deals the opening hand one card at a time.
+function startRecruit() {
+  dealRun++;
+  recruit.deck = shuffle([...CARD_NAMES]);
+  recruit.hand = [];
+  recruit.selected.clear();
+  cancelPending();
+  fillHand(INITIAL_DEAL, DEAL_DELAY_MS, drawFromDeck, dealRun);
+}
+
+function shuffle(cards) {
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards;
+}
+
+// Adds cards to the hand one at a time until it holds `target` cards or nextCard() returns null.
+async function fillHand(target, delayMs, nextCard, run) {
+  activeDeals++;
+  try {
+    while (recruit.hand.length < target) {
+      await new Promise(resolve => setTimeout(resolve, delayMs));
+      if (run !== dealRun || recruit.hand.length >= target) return;
+      const card = nextCard();
+      if (!card) return;
+      recruit.hand.push(card);
+    }
+  } finally {
+    activeDeals--;
+  }
 }
 
 // Merges two selected cards of the same kind into one card with their combined multiplier.
@@ -184,6 +231,7 @@ function matchSelected() {
   const [a, b] = [...recruit.selected].sort((x, y) => x - y);
   if (recruit.hand[a].name !== recruit.hand[b].name) return false;
   recruit.hand[a].mult += recruit.hand[b].mult;
+  recruit.hand[a].matched = true;
   recruit.hand.splice(b, 1);
   recruit.selected.clear();
   return true;
@@ -201,8 +249,8 @@ function useMove(name) {
   if (recruit.movesLeft === 0) return;
   // Draw does nothing when every hand slot is full, so no move is spent.
   if (name === 'draw') {
-    if (recruit.hand.length >= HAND_MAX) return;
-    dealUpTo(recruit.hand.length + 1);
+    if (activeDeals > 0 || recruit.hand.length >= HAND_MAX) return;
+    fillHand(recruit.hand.length + 1, DEAL_DELAY_MS, drawFromDeck, dealRun);
   }
   if (name === 'match' && !matchSelected()) return;
   if (name === 'destroy') {
@@ -222,11 +270,8 @@ function spendMove() {
 }
 
 // Deals new coin cards one at a time into empty hand slots, waiting DEAL_DELAY_MS before each.
-async function dealCoinsToEmptySlots() {
-  while (recruit.hand.length < HAND_MAX) {
-    await new Promise(resolve => setTimeout(resolve, DEAL_DELAY_MS));
-    if (recruit.hand.length < HAND_MAX) recruit.hand.push({ name: 'coin', mult: 1 });
-  }
+function dealCoinsToEmptySlots() {
+  fillHand(HAND_MAX, DEAL_DELAY_MS, () => makeCard('coin'), dealRun);
 }
 
 function cancelPending() {
@@ -300,8 +345,17 @@ function drawRecruit() {
     const inset = 0.1;
     ctx.drawImage(SLOT_IMG, offsetX + (s.x + s.w * inset) * scale, offsetY + (s.y + s.h * inset) * scale, s.w * 0.8 * scale, s.h * 0.8 * scale);
     if (card && CARD_IMGS[card.name].complete) {
-        ctx.drawImage(CARD_IMGS[card.name], offsetX + s.x * scale, offsetY + s.y * scale, s.w * scale, s.h * scale);
-        if (recruit.selected.has(i)) shade(s, 'rgba(255,255,255,0.3)');
+        const w = s.w * scale, h = s.h * scale;
+        const img = card.matched && MATCHED_IMGS[card.name] ? MATCHED_IMGS[card.name] : CARD_IMGS[card.name];
+        ctx.save();
+        ctx.translate(offsetX + (s.x + s.w / 2) * scale, offsetY + (s.y + s.h / 2) * scale);
+        ctx.rotate(card.angle);
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+        if (recruit.selected.has(i)) {
+          ctx.fillStyle = 'rgba(255,255,255,0.3)';
+          ctx.fillRect(-w / 2, -h / 2, w, h);
+        }
+        ctx.restore();
         if (card.mult > 1) artText(`x${card.mult}`, s.x + s.w - 12, s.y + 24, 26, '#fff', 'right');
     }
   });
