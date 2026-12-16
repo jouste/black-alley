@@ -171,7 +171,18 @@ function openSectionAt(i) {
 }
 
 function dealUpTo(n) {
-  while (recruit.hand.length < n && recruit.deck.length) recruit.hand.push(recruit.deck.shift());
+  while (recruit.hand.length < n && recruit.deck.length) recruit.hand.push({ name: recruit.deck.shift(), mult: 1 });
+}
+
+// Merges two selected cards of the same kind into one card with their combined multiplier.
+function matchSelected() {
+  if (recruit.selected.size !== 2) return false;
+  const [a, b] = [...recruit.selected].sort((x, y) => x - y);
+  if (recruit.hand[a].name !== recruit.hand[b].name) return false;
+  recruit.hand[a].mult += recruit.hand[b].mult;
+  recruit.hand.splice(b, 1);
+  recruit.selected.clear();
+  return true;
 }
 
 function useMove(name) {
@@ -181,6 +192,7 @@ function useMove(name) {
     if (recruit.hand.length >= HAND_MAX) return;
     dealUpTo(recruit.hand.length + 1);
   }
+  if (name === 'match' && !matchSelected()) return;
   recruit.movesLeft--;
   console.log(name);
 }
@@ -240,9 +252,10 @@ function drawRecruit() {
     const card = recruit.hand[i];
     const inset = 0.1;
     ctx.drawImage(SLOT_IMG, offsetX + (s.x + s.w * inset) * scale, offsetY + (s.y + s.h * inset) * scale, s.w * 0.8 * scale, s.h * 0.8 * scale);
-    if (card && CARD_IMGS[card].complete) {
-        ctx.drawImage(CARD_IMGS[card], offsetX + s.x * scale, offsetY + s.y * scale, s.w * scale, s.h * scale);
+    if (card && CARD_IMGS[card.name].complete) {
+        ctx.drawImage(CARD_IMGS[card.name], offsetX + s.x * scale, offsetY + s.y * scale, s.w * scale, s.h * scale);
         if (recruit.selected.has(i)) shade(s, 'rgba(255,255,255,0.3)');
+        if (card.mult > 1) artText(`x${card.mult}`, s.x + s.w - 12, s.y + 24, 26, '#fff', 'right');
     }
   });
 

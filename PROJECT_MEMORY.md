@@ -45,13 +45,15 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Name box (`NAME_BOX`) shows `recruit.name`. Hands box (`HANDS_BOX`) shows `recruit.hands`. The art is repainted with `shade()` first to cover the baked-in text.
   - Moves: four circles (`MOVE_BUTTONS` are the clickable regions). Filled = remaining (`recruit.movesLeft`). Each click calls `useMove(name)`, which spends one move.
     - `draw` deals one card, up to `HAND_MAX` (6). It does nothing, and spends no move, when the hand is full.
-    - `destroy`, `match`, and `score` only spend a move and log. Their rules are not defined yet.
+    - `match` needs exactly two selected cards of the same kind. It merges them into one card (`matchSelected`) whose `mult` is the sum of both (a plain card has `mult` 1), shown as an `xN` badge. The hand closes up to one fewer slot. An invalid selection spends no move.
+    - `destroy` and `score` only spend a move and log. Their rules are not defined yet.
   - Deck (`DECK_RECT`): opens an overlay (`drawDeckOverlay`) showing the remaining cards as card images in a 7-per-row grid. `close` (`DECK_CLOSE`) closes it.
   - Hand slots (`HAND_SLOTS`): 6 slots, each 164x230 (matches `cards/ba_card_*.png`), at x 28 + i*174, y 425. Each slot draws `cards/ba_card_slot.png` at 80% size, centered in the slot, then its card image from `CARD_IMGS` at full slot size on top.
   - Clicking a hand card toggles it in `recruit.selected` (a Set of slot indexes). Selected cards get a `rgba(255,255,255,0.3)` overlay to look brighter.
   - `back` (`RECRUIT_BACK`, 900, 330, 140x56) returns to `'main'`.
   - Deck contents come from `DECK_COUNTS` (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death, 1 envelope). Each card key maps to `cards/ba_card_<key>.png` (164x230).
 
+- Hand cards are objects `{ name, mult }`; the deck holds plain name strings.
 - Game state for the Recruit screen lives in the `recruit` object in `game.js`. Nothing is saved between page loads.
 
 
