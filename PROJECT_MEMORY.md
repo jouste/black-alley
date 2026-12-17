@@ -20,6 +20,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 | `cards/ba_card_*.png` | Card art (164x230): candle, coin, dagger, death, envelope, guard, omen, sneak. `ba_card_slot.png` (126x196) is the empty hand-slot frame. |
 | `screens/title-screen.png` | Title art (1083x698) with "Black Alley" and the "new game" and "continue" buttons already painted in. |
 | `screens/button_recruit-move.png` | Move button art (175x71) drawn over the draw, destroy, match, and score buttons. Labels are temporary text drawn on top. Hover brightens and press darkens (`moveHover`, `movePressed`). |
+| `screens/button-back.png` | Small back button art (72x71) drawn in the top-left corner of every section screen (`BACK`). Hover brightens and press darkens. |
 | `screens/button-plus.png` | Plus button art (72x71) for refilling moves on the Recruit screen. |
 | `screens/main-screen.png` | Main hub art (1091x706) with four panels: Recruit, Roster, Scheme, Stalk. |
 | `screens/recruit-screen01.png` | Recruit screen art (1091x706). Name, hands, moves, and hand-slot text are painted over at runtime. |
@@ -41,7 +42,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Hover: `hover` is set on pointer move. The panel is overlaid with `rgba(255,255,255,0.2)`.
   - Press: `pressed` is set on pointer down. The panel is overlaid with `rgba(0,0,0,0.55)`.
   - Release on the same panel opens `'section'` with `openSection` set to that section.
-- Section screen: a placeholder that shows the section name and a `back` button (`BACK`, 30, 30, 140x56) that returns to `'main'`. Used by Scheme, Stalk, and Roster.
+- Section screen: a placeholder that shows the section name and the shared back button (`BACK`, 20, 20, 52x52, art `screens/button-back.png`) that returns to `'main'`. Used by Scheme, Stalk, Roster, and Recruit. Hover brightens and press darkens (`backHover`, `backPressed`).
 - Recruit screen (`drawRecruit`, art `recruit-screen01.png`):
   - Entering it calls `startRecruit()`: rebuilds the full deck from `CARD_NAMES`, shuffles it (`shuffle`), clears the hand, and deals `INITIAL_DEAL` (4) cards one at a time through `fillHand`.
   - Name box (`NAME_BOX`) shows `recruit.name`. Hands box (`HANDS_BOX`) shows `recruit.hands`. The art is repainted with `shade()` first to cover the baked-in text.
@@ -55,7 +56,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Deck (`DECK_RECT`): opens an overlay (`drawDeckOverlay`) showing the remaining cards as card images in a 7-per-row grid. `close` (`DECK_CLOSE`) closes it.
   - Hand cards are drawn rotated by a random angle of up to `CARD_TILT_DEG` (3°) either way, fixed when the card is made (`makeCard`). The empty slot frames stay straight.
   - Clicking a hand card toggles it in `recruit.selected` (a Set of slot indexes). Selected cards get a `rgba(255,255,255,0.3)` overlay to look brighter.
-  - `back` (`RECRUIT_BACK`, 900, 330, 140x56) returns to `'main'`. It uses the move button art with the same hover and press shading (`backHover`, `backPressed`).
+  - Back button is the shared `BACK` (20, 20, 52x52) in the top-left corner, with the same hover and press shading. It returns to `'main'`.
   - Deck contents come from `DECK_COUNTS` (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death, 1 envelope, 3 sneak; 17 cards). Each card key maps to `cards/ba_card_<key>.png` (164x230).
   - Each card has a `matches` count (starts at 0) that limits merges: a merge sets the kept card's count to the higher of the two plus one, and is refused when either card already has 3 (`MAX_MATCHES`). Art is chosen by `mult` in `drawRecruit`: `MATCHED_IMGS[name][2]` (`cards/ba_card_<key>2.png`) at mult 2, `[3]` (`cards/ba_card_<key>3.png`) at mult 3 or more. Keys with no matched files (death, envelope) keep the normal art.
 

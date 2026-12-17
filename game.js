@@ -29,10 +29,11 @@ const sections = [
   { name: 'Scheme', x: 362, y: 8, w: 371, h: 687 },
   { name: 'Stalk', x: 740, y: 8, w: 345, h: 687 },
 ];
-const BACK = { x: 30, y: 30, w: 140, h: 56 };
+// Small back button in the top-left corner, shared by every section screen.
+const BACK = { x: 20, y: 20, w: 52, h: 52 };
+const BACK_IMG = loadImage('screens/button-back.png');
 
 // Recruit screen layout, in art pixels.
-const RECRUIT_BACK = { x: 900, y: 330, w: 140, h: 56 };
 const DECK_RECT = { x: 22, y: 110, w: 150, h: 215 };
 const DECK_PANEL = { x: 120, y: 80, w: 850, h: 500 };
 const DECK_CLOSE = { x: 405, y: 500, w: 140, h: 44 };
@@ -101,7 +102,7 @@ function hubIndexAt(p) { return sections.findIndex(s => hit(s, p)); }
 function sectionTargets() {
   if (openSection.name !== 'Recruit') return [BACK];
   if (recruit.deckOpen) return [DECK_CLOSE];
-  return [RECRUIT_BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
+  return [BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
 }
 function isClickable(p) {
   if (screen === 'title') return titleButtons.some(b => hit(b, p));
@@ -114,7 +115,7 @@ canvas.addEventListener('pointermove', e => {
   hover = screen === 'main' ? hubIndexAt(p) : -1;
   plusHover = screen === 'section' && openSection.name === 'Recruit' && hit(PLUS_BTN, p);
   moveHover = screen === 'section' && openSection.name === 'Recruit' ? MOVE_BUTTONS.findIndex(b => hit(b, p)) : -1;
-  backHover = screen === 'section' && openSection.name === 'Recruit' && hit(RECRUIT_BACK, p);
+  backHover = screen === 'section' && hit(BACK, p);
   canvas.style.cursor = isClickable(p) ? 'pointer' : 'default';
 });
 canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; backHover = false; backPressed = false; });
@@ -289,14 +290,14 @@ function dealCoinsToEmptySlots() {
 
 function handleSectionDown(p) {
   if (openSection.name !== 'Recruit') {
-    if (hit(BACK, p)) screen = 'main';
+    if (hit(BACK, p)) { backPressed = true; screen = 'main'; }
     return;
   }
   if (recruit.deckOpen) {
     if (hit(DECK_CLOSE, p)) recruit.deckOpen = false;
     return;
   }
-  if (hit(RECRUIT_BACK, p)) { backPressed = true; screen = 'main'; }
+  if (hit(BACK, p)) { backPressed = true; screen = 'main'; }
   else if (hit(DECK_RECT, p)) recruit.deckOpen = true;
   else if (hit(PLUS_BTN, p)) { plusPressed = true; recruit.movesLeft = recruit.movesMax; recruit.hands++; }
   else {
@@ -316,7 +317,7 @@ function drawPlaceholder() {
   ctx.fillStyle = '#1b2b28';
   ctx.fillRect(offsetX, offsetY, MAIN_W * scale, MAIN_H * scale);
   artText(openSection.name, MAIN_W / 2, MAIN_H / 2, 85, '#ddd');
-  drawLabelBox(BACK, 'back');
+  drawBackButton();
 }
 
 function drawRecruit() {
@@ -374,13 +375,11 @@ function drawRecruit() {
   if (recruit.deckOpen) drawDeckOverlay();
 }
 
-// Back uses the move button art and the same hover and press shading.
+// Back button art with the same hover and press shading as the other buttons.
 function drawBackButton() {
-  const b = RECRUIT_BACK;
-  if (MOVE_IMG.complete) ctx.drawImage(MOVE_IMG, offsetX + b.x * scale, offsetY + b.y * scale, b.w * scale, b.h * scale);
-  if (backPressed) shade(b, 'rgba(0,0,0,0.55)');
-  else if (backHover) shade(b, 'rgba(255,255,255,0.2)');
-  artText('back', b.x + b.w / 2, b.y + b.h / 2, 30, INK);
+  if (BACK_IMG.complete) ctx.drawImage(BACK_IMG, offsetX + BACK.x * scale, offsetY + BACK.y * scale, BACK.w * scale, BACK.h * scale);
+  if (backPressed) shade(BACK, 'rgba(0,0,0,0.55)');
+  else if (backHover) shade(BACK, 'rgba(255,255,255,0.2)');
 }
 
 function drawDeckOverlay() {
