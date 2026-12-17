@@ -45,14 +45,13 @@ const MOVE_IMG = loadImage('screens/button_recruit-move.png');
 // Hover and press state for the plus button, which refills moves.
 let plusHover = false, plusPressed = false;
 let moveHover = -1, movePressed = -1;
+let backHover = false, backPressed = false;
 const MOVE_BUTTONS = [
   { name: 'draw', x: 652, y: 122, w: 148, h: 62 },
   { name: 'destroy', x: 822, y: 122, w: 146, h: 62 },
   { name: 'match', x: 652, y: 195, w: 148, h: 62 },
   { name: 'score', x: 822, y: 195, w: 146, h: 62 },
 ];
-const CONFIRM_BTN = { x: 822, y: 362, w: 146, h: 50 };
-const CANCEL_BTN = { x: 652, y: 362, w: 148, h: 50 };
 const HAND_AREA = { x: 184, y: 424, w: 668, h: 232 };
 const HAND_MAX = 6, INITIAL_DEAL = 4;
 const DEAL_DELAY_MS = 350;
@@ -80,7 +79,6 @@ const recruit = {
   deck: [...CARD_NAMES],
   hand: [],
   selected: new Set(),
-  pending: null,
   deckOpen: false,
 };
 
@@ -103,7 +101,7 @@ function hubIndexAt(p) { return sections.findIndex(s => hit(s, p)); }
 function sectionTargets() {
   if (openSection.name !== 'Recruit') return [BACK];
   if (recruit.deckOpen) return [DECK_CLOSE];
-  return [RECRUIT_BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, ...(recruit.pending ? [CONFIRM_BTN, CANCEL_BTN] : []), ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
+  return [RECRUIT_BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
 }
 function isClickable(p) {
   if (screen === 'title') return titleButtons.some(b => hit(b, p));
@@ -116,9 +114,10 @@ canvas.addEventListener('pointermove', e => {
   hover = screen === 'main' ? hubIndexAt(p) : -1;
   plusHover = screen === 'section' && openSection.name === 'Recruit' && hit(PLUS_BTN, p);
   moveHover = screen === 'section' && openSection.name === 'Recruit' ? MOVE_BUTTONS.findIndex(b => hit(b, p)) : -1;
+  backHover = screen === 'section' && openSection.name === 'Recruit' && hit(RECRUIT_BACK, p);
   canvas.style.cursor = isClickable(p) ? 'pointer' : 'default';
 });
-canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; });
+canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; backHover = false; backPressed = false; });
 canvas.addEventListener('pointerdown', e => {
   const p = toArt(e);
   if (screen === 'title') {
@@ -138,6 +137,7 @@ canvas.addEventListener('pointerup', e => {
   pressed = -1;
   plusPressed = false;
   movePressed = -1;
+  backPressed = false;
 });
 
 function drawArt(img, w, h) {
@@ -213,7 +213,6 @@ function startRecruit() {
   recruit.deck = shuffle([...CARD_NAMES]);
   recruit.hand = [];
   recruit.selected.clear();
-  cancelPending();
   fillHand(INITIAL_DEAL, DEAL_DELAY_MS, drawFromDeck, dealRun);
 }
 
@@ -272,12 +271,7 @@ function useMove(name) {
     fillHand(recruit.hand.length + 1, DEAL_DELAY_MS, drawFromDeck, dealRun);
   }
   if (name === 'match' && !matchSelected()) return;
-  if (name === 'destroy') {
-    // Destroy is chosen first, then cards are picked and confirmed; the move is spent on confirm.
-    recruit.pending = 'destroy';
-    recruit.selected.clear();
-    return;
-  }
+  if (name === 'destroy' && !destroySelected()) return;
   spendMove();
   console.log(name);
 }
@@ -293,18 +287,6 @@ function dealCoinsToEmptySlots() {
   fillHand(HAND_MAX, DEAL_DELAY_MS, () => makeCard('coin'), dealRun);
 }
 
-function cancelPending() {
-  recruit.pending = null;
-  recruit.selected.clear();
-}
-
-function confirmPending() {
-  if (recruit.pending === 'destroy' && destroySelected()) {
-    spendMove();
-    recruit.pending = null;
-  }
-}
-
 function handleSectionDown(p) {
   if (openSection.name !== 'Recruit') {
     if (hit(BACK, p)) screen = 'main';
@@ -314,16 +296,14 @@ function handleSectionDown(p) {
     if (hit(DECK_CLOSE, p)) recruit.deckOpen = false;
     return;
   }
-  if (hit(RECRUIT_BACK, p)) { cancelPending(); screen = 'main'; }
+  if (hit(RECRUIT_BACK, p)) { backPressed = true; screen = 'main'; }
   else if (hit(DECK_RECT, p)) recruit.deckOpen = true;
   else if (hit(PLUS_BTN, p)) { plusPressed = true; recruit.movesLeft = recruit.movesMax; recruit.hands++; }
   else {
-    if (recruit.pending && hit(CONFIRM_BTN, p)) { confirmPending(); return; }
-    if (recruit.pending && hit(CANCEL_BTN, p)) { cancelPending(); return; }
     const mi = MOVE_BUTTONS.findIndex(b => hit(b, p));
     if (mi !== -1) {
       movePressed = mi;
-      if (recruit.pending) cancelPending(); useMove(MOVE_BUTTONS[mi].name); return; }
+      useMove(MOVE_BUTTONS[mi].name); return; }
     const slot = HAND_SLOTS.findIndex((s, i) => i < recruit.hand.length && hit(s, p));
     if (slot !== -1) {
       if (recruit.selected.has(slot)) recruit.selected.delete(slot);
@@ -390,13 +370,17 @@ function drawRecruit() {
     }
   });
 
-  if (recruit.pending) {
-    shade({ x: CANCEL_BTN.x - 4, y: CANCEL_BTN.y - 4, w: CONFIRM_BTN.x + CONFIRM_BTN.w - CANCEL_BTN.x + 8, h: CANCEL_BTN.h + 8 }, PANEL);
-    drawLabelBox(CANCEL_BTN, 'cancel');
-    drawLabelBox(CONFIRM_BTN, recruit.selected.size === 2 ? 'confirm' : 'pick 2');
-  }
-  drawLabelBox(RECRUIT_BACK, 'back');
+  drawBackButton();
   if (recruit.deckOpen) drawDeckOverlay();
+}
+
+// Back uses the move button art and the same hover and press shading.
+function drawBackButton() {
+  const b = RECRUIT_BACK;
+  if (MOVE_IMG.complete) ctx.drawImage(MOVE_IMG, offsetX + b.x * scale, offsetY + b.y * scale, b.w * scale, b.h * scale);
+  if (backPressed) shade(b, 'rgba(0,0,0,0.55)');
+  else if (backHover) shade(b, 'rgba(255,255,255,0.2)');
+  artText('back', b.x + b.w / 2, b.y + b.h / 2, 30, INK);
 }
 
 function drawDeckOverlay() {

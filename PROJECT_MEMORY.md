@@ -49,13 +49,13 @@ Read it at the start of every session. Update it whenever setup, structure, or b
     - Plus button (`PLUS_BTN`, 544, 44, 52x52, art `screens/button-plus.png`) sits left of the "moves" text. Press sets `movesLeft` back to `movesMax`, adds one to `recruit.hands`, and spends no move. Hover brightens and press darkens (`plusHover`, `plusPressed`).
     - `draw` deals one card from the deck, up to `HAND_MAX` (6), one card after `DEAL_DELAY_MS` (350 ms). It does nothing, and spends no move, when the hand is full or another deal is still running (`activeDeals`).
     - `match` needs exactly two selected cards of the same kind. It merges them into one card (`matchSelected`) whose `mult` is the sum of both (a plain card has `mult` 1). The `mult` value is stored but not shown on the card. The hand closes up to one fewer slot. An invalid selection spends no move.
-    - `destroy` is choose-then-confirm: clicking it sets `recruit.pending = 'destroy'` (no move spent) and shows `cancel` and `confirm` buttons (`CANCEL_BTN`, `CONFIRM_BTN`). Pick exactly two cards, then `confirm` removes them (`destroySelected`) and spends the move. `cancel`, `back`, or another move button clears the pending state and selection.
+    - `destroy` works like `match`: select exactly two cards, then press `destroy`. It removes them (`destroySelected`) and spends the move. With fewer or more than two selected, nothing happens and no move is spent. There are no confirm or cancel buttons.
     - `score` only spends a move and logs. Its rules are not defined yet.
     - When the last move is spent (`spendMove`, `movesLeft` reaches 0), empty hand slots are refilled with new `coin` cards one at a time (`dealCoinsToEmptySlots`), waiting `DEAL_DELAY_MS` (350 ms) before each card.
   - Deck (`DECK_RECT`): opens an overlay (`drawDeckOverlay`) showing the remaining cards as card images in a 7-per-row grid. `close` (`DECK_CLOSE`) closes it.
   - Hand cards are drawn rotated by a random angle of up to `CARD_TILT_DEG` (3°) either way, fixed when the card is made (`makeCard`). The empty slot frames stay straight.
   - Clicking a hand card toggles it in `recruit.selected` (a Set of slot indexes). Selected cards get a `rgba(255,255,255,0.3)` overlay to look brighter.
-  - `back` (`RECRUIT_BACK`, 900, 330, 140x56) returns to `'main'`.
+  - `back` (`RECRUIT_BACK`, 900, 330, 140x56) returns to `'main'`. It uses the move button art with the same hover and press shading (`backHover`, `backPressed`).
   - Deck contents come from `DECK_COUNTS` (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death, 1 envelope, 3 sneak; 17 cards). Each card key maps to `cards/ba_card_<key>.png` (164x230).
   - Each card has a `matches` count (starts at 0) that limits merges: a merge sets the kept card's count to the higher of the two plus one, and is refused when either card already has 3 (`MAX_MATCHES`). Art is chosen by `mult` in `drawRecruit`: `MATCHED_IMGS[name][2]` (`cards/ba_card_<key>2.png`) at mult 2, `[3]` (`cards/ba_card_<key>3.png`) at mult 3 or more. Keys with no matched files (death, envelope) keep the normal art.
 
