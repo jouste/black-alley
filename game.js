@@ -214,6 +214,7 @@ function startRecruit() {
   recruit.deck = shuffle([...CARD_NAMES]);
   recruit.hand = [];
   recruit.selected.clear();
+  recruit.movesLeft = recruit.movesMax;
   fillHand(INITIAL_DEAL, DEAL_DELAY_MS, drawFromDeck, dealRun);
 }
 

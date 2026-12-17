@@ -44,7 +44,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Release on the same panel opens `'section'` with `openSection` set to that section.
 - Section screen: a placeholder that shows the section name and the shared back button (`BACK`, 20, 20, 52x52, art `screens/button-back.png`) that returns to `'main'`. Used by Scheme, Stalk, Roster, and Recruit. Hover brightens and press darkens (`backHover`, `backPressed`).
 - Recruit screen (`drawRecruit`, art `recruit-screen01.png`):
-  - Entering it calls `startRecruit()`: rebuilds the full deck from `CARD_NAMES`, shuffles it (`shuffle`), clears the hand, and deals `INITIAL_DEAL` (4) cards one at a time through `fillHand`.
+  - Entering it calls `startRecruit()`: rebuilds the full deck from `CARD_NAMES`, shuffles it (`shuffle`), clears the hand, refills moves to `movesMax`, and deals `INITIAL_DEAL` (4) cards one at a time through `fillHand`.
   - Name box (`NAME_BOX`) shows `recruit.name`. Hands box (`HANDS_BOX`) shows `recruit.hands`. The art is repainted with `shade()` first to cover the baked-in text.
   - Moves: four circles (`MOVE_BUTTONS` are the clickable regions). Filled = remaining (`recruit.movesLeft`). The player starts with 4 moves (`movesMax`). Each click calls `useMove(name)`, which spends one move.
     - Plus button (`PLUS_BTN`, 544, 44, 52x52, art `screens/button-plus.png`) sits left of the "moves" text. Press sets `movesLeft` back to `movesMax`, adds one to `recruit.hands`, and spends no move. Hover brightens and press darkens (`plusHover`, `plusPressed`).
