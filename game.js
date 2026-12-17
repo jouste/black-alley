@@ -62,8 +62,13 @@ const PANEL = '#3f5b54', CARD = '#51756c', INK = '#0a0a0f';
 const DECK_COUNTS = { dagger: 3, guard: 2, candle: 2, coin: 3, omen: 2, death: 1, envelope: 1, sneak: 3 };
 const CARD_NAMES = Object.entries(DECK_COUNTS).flatMap(([name, n]) => Array(n).fill(name));
 const CARD_IMGS = Object.fromEntries(Object.keys(DECK_COUNTS).map(k => [k, loadImage(`cards/ba_card_${k}.png`)]));
-// Matched-card art (ba_card_<key>2.png). Death and envelope have no matched version.
-const MATCHED_IMGS = Object.fromEntries(['candle', 'coin', 'dagger', 'guard', 'omen', 'sneak'].map(k => [k, loadImage(`cards/ba_card_${k}2.png`)]));
+// Matched-card art by match stage: 2 = matched once or twice, 3 = matched the third time.
+// Death and envelope have no matched version.
+const MAX_MATCHES = 3;
+const MATCHED_IMGS = Object.fromEntries(['candle', 'coin', 'dagger', 'guard', 'omen', 'sneak'].map(k => [k, {
+  2: loadImage(`cards/ba_card_${k}2.png`),
+  3: loadImage(`cards/ba_card_${k}3.png`),
+}]));
 const SLOT_IMG = loadImage('cards/ba_card_slot.png');
 
 // Placeholder recruit state. Rules for moves and dealing are not defined yet.
@@ -199,7 +204,7 @@ function drawFromDeck() {
 
 // Each card gets a fixed random tilt, up to CARD_TILT_DEG either way, when it is created.
 function makeCard(name, mult = 1) {
-  return { name, mult, angle: (Math.random() * 2 - 1) * CARD_TILT_DEG * Math.PI / 180 };
+  return { name, mult, matches: 0, angle: (Math.random() * 2 - 1) * CARD_TILT_DEG * Math.PI / 180 };
 }
 
 // Shuffles the full deck, clears the hand, and deals the opening hand one card at a time.
@@ -237,12 +242,15 @@ async function fillHand(target, delayMs, nextCard, run) {
 }
 
 // Merges two selected cards of the same kind into one card with their combined multiplier.
+// A card that has already been matched MAX_MATCHES times can't be matched again.
 function matchSelected() {
   if (recruit.selected.size !== 2) return false;
   const [a, b] = [...recruit.selected].sort((x, y) => x - y);
-  if (recruit.hand[a].name !== recruit.hand[b].name) return false;
-  recruit.hand[a].mult += recruit.hand[b].mult;
-  recruit.hand[a].matched = true;
+  const [keep, merge] = [recruit.hand[a], recruit.hand[b]];
+  if (keep.name !== merge.name) return false;
+  if (keep.matches >= MAX_MATCHES || merge.matches >= MAX_MATCHES) return false;
+  keep.mult += merge.mult;
+  keep.matches = Math.max(keep.matches, merge.matches) + 1;
   recruit.hand.splice(b, 1);
   recruit.selected.clear();
   return true;
@@ -368,7 +376,8 @@ function drawRecruit() {
     ctx.drawImage(SLOT_IMG, offsetX + (s.x + s.w * inset) * scale, offsetY + (s.y + s.h * inset) * scale, s.w * 0.8 * scale, s.h * 0.8 * scale);
     if (card && CARD_IMGS[card.name].complete) {
         const w = s.w * scale, h = s.h * scale;
-        const img = card.matched && MATCHED_IMGS[card.name] ? MATCHED_IMGS[card.name] : CARD_IMGS[card.name];
+        const stage = card.mult >= 3 ? 3 : card.mult >= 2 ? 2 : 0;
+        const img = stage && MATCHED_IMGS[card.name] ? MATCHED_IMGS[card.name][stage] : CARD_IMGS[card.name];
         ctx.save();
         ctx.translate(offsetX + (s.x + s.w / 2) * scale, offsetY + (s.y + s.h / 2) * scale);
         ctx.rotate(card.angle);

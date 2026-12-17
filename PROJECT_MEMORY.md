@@ -57,7 +57,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Clicking a hand card toggles it in `recruit.selected` (a Set of slot indexes). Selected cards get a `rgba(255,255,255,0.3)` overlay to look brighter.
   - `back` (`RECRUIT_BACK`, 900, 330, 140x56) returns to `'main'`.
   - Deck contents come from `DECK_COUNTS` (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death, 1 envelope, 3 sneak; 17 cards). Each card key maps to `cards/ba_card_<key>.png` (164x230).
-  - Matched cards use `MATCHED_IMGS[name]` (`cards/ba_card_<key>2.png`) when `card.matched` is set. Keys with no `2` file (death, envelope) keep the normal art.
+  - Each card has a `matches` count (starts at 0) that limits merges: a merge sets the kept card's count to the higher of the two plus one, and is refused when either card already has 3 (`MAX_MATCHES`). Art is chosen by `mult` in `drawRecruit`: `MATCHED_IMGS[name][2]` (`cards/ba_card_<key>2.png`) at mult 2, `[3]` (`cards/ba_card_<key>3.png`) at mult 3 or more. Keys with no matched files (death, envelope) keep the normal art.
 
 - Hand cards are objects `{ name, mult }`; the deck holds plain name strings.
 - Game state for the Recruit screen lives in the `recruit` object in `game.js`. Nothing is saved between page loads.
