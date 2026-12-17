@@ -41,8 +41,10 @@ const HANDS_BOX = { x: 440, y: 240, w: 108, h: 94 };
 const MOVES_AREA = { x: 780, y: 40, w: 270, h: 64 };
 const PLUS_BTN = { x: 544, y: 44, w: 52, h: 52 };
 const PLUS_IMG = loadImage('screens/button-plus.png');
+const MOVE_IMG = loadImage('screens/button_recruit-move.png');
 // Hover and press state for the plus button, which refills moves.
 let plusHover = false, plusPressed = false;
+let moveHover = -1, movePressed = -1;
 const MOVE_BUTTONS = [
   { name: 'draw', x: 652, y: 122, w: 148, h: 62 },
   { name: 'destroy', x: 822, y: 122, w: 146, h: 62 },
@@ -108,9 +110,10 @@ canvas.addEventListener('pointermove', e => {
   const p = toArt(e);
   hover = screen === 'main' ? hubIndexAt(p) : -1;
   plusHover = screen === 'section' && openSection.name === 'Recruit' && hit(PLUS_BTN, p);
+  moveHover = screen === 'section' && openSection.name === 'Recruit' ? MOVE_BUTTONS.findIndex(b => hit(b, p)) : -1;
   canvas.style.cursor = isClickable(p) ? 'pointer' : 'default';
 });
-canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; });
+canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; });
 canvas.addEventListener('pointerdown', e => {
   const p = toArt(e);
   if (screen === 'title') {
@@ -129,6 +132,7 @@ canvas.addEventListener('pointerup', e => {
   }
   pressed = -1;
   plusPressed = false;
+  movePressed = -1;
 });
 
 function drawArt(img, w, h) {
@@ -308,9 +312,10 @@ function handleSectionDown(p) {
   else {
     if (recruit.pending && hit(CONFIRM_BTN, p)) { confirmPending(); return; }
     if (recruit.pending && hit(CANCEL_BTN, p)) { cancelPending(); return; }
-    const m = MOVE_BUTTONS.find(b => hit(b, p));
-    if (m) {
-      if (recruit.pending) cancelPending(); useMove(m.name); return; }
+    const mi = MOVE_BUTTONS.findIndex(b => hit(b, p));
+    if (mi !== -1) {
+      movePressed = mi;
+      if (recruit.pending) cancelPending(); useMove(MOVE_BUTTONS[mi].name); return; }
     const slot = HAND_SLOTS.findIndex((s, i) => i < recruit.hand.length && hit(s, p));
     if (slot !== -1) {
       if (recruit.selected.has(slot)) recruit.selected.delete(slot);
@@ -340,6 +345,12 @@ function drawRecruit() {
   if (PLUS_IMG.complete) ctx.drawImage(PLUS_IMG, offsetX + PLUS_BTN.x * scale, offsetY + PLUS_BTN.y * scale, PLUS_BTN.w * scale, PLUS_BTN.h * scale);
   if (plusPressed) shade(PLUS_BTN, 'rgba(0,0,0,0.55)');
   else if (plusHover) shade(PLUS_BTN, 'rgba(255,255,255,0.2)');
+  MOVE_BUTTONS.forEach((b, i) => {
+    if (MOVE_IMG.complete) ctx.drawImage(MOVE_IMG, offsetX + b.x * scale, offsetY + b.y * scale, b.w * scale, b.h * scale);
+    if (i === movePressed) shade(b, 'rgba(0,0,0,0.55)');
+    else if (i === moveHover) shade(b, 'rgba(255,255,255,0.2)');
+    artText(b.name, b.x + b.w / 2, b.y + b.h / 2, 30, INK); // temporary label
+  });
   for (let i = 0; i < recruit.movesMax; i++) {
     ctx.beginPath();
     ctx.arc(offsetX + (812 + i * 67) * scale, offsetY + 70 * scale, 28 * scale, 0, Math.PI * 2);
