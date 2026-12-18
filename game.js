@@ -61,13 +61,13 @@ const DEAL_DELAY_MS = 350;
 const CARD_TILT_DEG = 3;
 const HAND_SLOTS = Array.from({ length: HAND_MAX }, (_, i) => ({ x: 28 + i * 174, y: 425, w: 164, h: 230 }));
 const PANEL = '#3f5b54', CARD = '#51756c', INK = '#0a0a0f';
-const DECK_COUNTS = { dagger: 3, guard: 2, candle: 2, coin: 3, omen: 2, death: 1, envelope: 1, sneak: 3 };
+const DECK_COUNTS = { dagger: 3, guard: 2, candle: 2, omen: 2, death: 1, envelope: 1, sneak: 3 };
 const CARD_NAMES = Object.entries(DECK_COUNTS).flatMap(([name, n]) => Array(n).fill(name));
 const CARD_IMGS = Object.fromEntries(Object.keys(DECK_COUNTS).map(k => [k, loadImage(`cards/ba_card_${k}.png`)]));
 // Matched-card art by match stage: 2 = matched once or twice, 3 = matched the third time.
 // Death and envelope have no matched version.
 const MAX_MATCHES = 3;
-const MATCHED_IMGS = Object.fromEntries(['candle', 'coin', 'dagger', 'guard', 'omen', 'sneak'].map(k => [k, {
+const MATCHED_IMGS = Object.fromEntries(['candle', 'dagger', 'guard', 'omen', 'sneak'].map(k => [k, {
   2: loadImage(`cards/ba_card_${k}2.png`),
   3: loadImage(`cards/ba_card_${k}3.png`),
 }]));
