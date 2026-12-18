@@ -81,6 +81,8 @@ const recruit = {
   hand: [],
   selected: new Set(),
   deckOpen: false,
+  scoreOpen: false,
+  scoreStart: 0,
 };
 
 function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
@@ -101,7 +103,7 @@ function hit(r, p) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y 
 function hubIndexAt(p) { return sections.findIndex(s => hit(s, p)); }
 function sectionTargets() {
   if (openSection.name !== 'Recruit') return [BACK];
-  if (recruit.deckOpen) return [DECK_CLOSE];
+  if (recruit.deckOpen || recruit.scoreOpen) return [DECK_CLOSE];
   return [BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
 }
 function isClickable(p) {
@@ -215,6 +217,7 @@ function startRecruit() {
   recruit.hand = [];
   recruit.selected.clear();
   recruit.movesLeft = recruit.movesMax;
+  recruit.scoreOpen = false;
   fillHand(INITIAL_DEAL, DEAL_DELAY_MS, drawFromDeck, dealRun);
 }
 
@@ -268,6 +271,12 @@ function destroySelected() {
 function useMove(name) {
   if (recruit.movesLeft === 0) return;
   // Draw does nothing when every hand slot is full, so no move is spent.
+  // Score only counts the hand in a popup; it doesn't spend a move.
+  if (name === 'score') {
+    recruit.scoreOpen = true;
+    recruit.scoreStart = performance.now();
+    return;
+  }
   if (name === 'draw') {
     if (activeDeals > 0 || recruit.hand.length >= HAND_MAX) return;
     fillHand(recruit.hand.length + 1, DEAL_DELAY_MS, drawFromDeck, dealRun);
@@ -289,6 +298,10 @@ function handleSectionDown(p) {
   }
   if (recruit.deckOpen) {
     if (hit(DECK_CLOSE, p)) recruit.deckOpen = false;
+    return;
+  }
+  if (recruit.scoreOpen) {
+    if (hit(DECK_CLOSE, p)) recruit.scoreOpen = false;
     return;
   }
   if (hit(BACK, p)) { backPressed = true; screen = 'main'; }
@@ -367,6 +380,7 @@ function drawRecruit() {
 
   drawBackButton();
   if (recruit.deckOpen) drawDeckOverlay();
+  if (recruit.scoreOpen) drawScoreOverlay();
 }
 
 // Back button art with the same hover and press shading as the other buttons.
@@ -374,6 +388,45 @@ function drawBackButton() {
   if (BACK_IMG.complete) ctx.drawImage(BACK_IMG, offsetX + BACK.x * scale, offsetY + BACK.y * scale, BACK.w * scale, BACK.h * scale);
   if (backPressed) shade(BACK, 'rgba(0,0,0,0.55)');
   else if (backHover) shade(BACK, 'rgba(255,255,255,0.2)');
+}
+
+// Number of symbols on a card: matched cards show 2 or 3, everything else shows 1.
+function cardSymbols(card) {
+  return MATCHED_IMGS[card.name] ? Math.min(card.mult, 3) : 1;
+}
+
+// Totals the symbols in the hand per card kind, in deck order.
+function countHandSymbols() {
+  const totals = {};
+  recruit.hand.forEach(c => { totals[c.name] = (totals[c.name] || 0) + cardSymbols(c); });
+  return Object.keys(DECK_COUNTS).filter(k => totals[k]).map(k => ({ name: k, count: totals[k] }));
+}
+
+// Icon crop from the base card art: the symbol panel, or the whole card for the envelope.
+function drawSymbolIcon(name, x, y, w, h) {
+  const img = CARD_IMGS[name];
+  if (!img.complete) return;
+  const src = name === 'envelope' ? { x: 0, y: 0, w: 164, h: 230 } : { x: 36, y: 44, w: 92, h: 108 };
+  ctx.drawImage(img, src.x, src.y, src.w, src.h, offsetX + x * scale, offsetY + y * scale, w * scale, h * scale);
+}
+
+// Score window: one row per symbol kind, typed out one item at a time (the count, then each icon).
+function drawScoreOverlay() {
+  const SCORE_TYPE_MS = 120, ICON_W = 36, ICON_H = 42, ICON_STEP = 40, ROW_STEP = 58;
+  shade({ x: 0, y: 0, w: MAIN_W, h: MAIN_H }, 'rgba(0,0,0,0.7)');
+  shade(DECK_PANEL, '#1b2b28');
+  artText('symbols in hand', DECK_PANEL.x + DECK_PANEL.w / 2, DECK_PANEL.y + 40, 30, '#ddd');
+  const rows = countHandSymbols();
+  if (rows.length === 0) artText('no cards in hand', DECK_PANEL.x + DECK_PANEL.w / 2, DECK_PANEL.y + 150, 26, '#ddd');
+  let revealed = Math.floor((performance.now() - recruit.scoreStart) / SCORE_TYPE_MS);
+  rows.forEach((r, i) => {
+    const y = DECK_PANEL.y + 80 + i * ROW_STEP;
+    if (revealed-- > 0) artText(`x${r.count}`, DECK_PANEL.x + 30, y + ICON_H / 2, 32, '#ddd', 'left');
+    for (let n = 0; n < r.count; n++) {
+      if (revealed-- > 0) drawSymbolIcon(r.name, DECK_PANEL.x + 120 + n * ICON_STEP, y, ICON_W, ICON_H);
+    }
+  });
+  drawLabelBox(DECK_CLOSE, 'close');
 }
 
 function drawDeckOverlay() {
