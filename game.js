@@ -271,10 +271,11 @@ function destroySelected() {
 function useMove(name) {
   if (recruit.movesLeft === 0) return;
   // Draw does nothing when every hand slot is full, so no move is spent.
-  // Score only counts the hand in a popup; it doesn't spend a move.
+  // Score counts the hand in a popup and spends a move each time it is used.
   if (name === 'score') {
     recruit.scoreOpen = true;
     recruit.scoreStart = performance.now();
+    spendMove();
     return;
   }
   if (name === 'draw') {
