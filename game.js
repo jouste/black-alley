@@ -83,6 +83,8 @@ const recruit = {
   deckOpen: false,
   scoreOpen: false,
   scoreStart: 0,
+  scoreTotals: {},
+  scorePrev: {},
 };
 
 function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
@@ -218,6 +220,8 @@ function startRecruit() {
   recruit.selected.clear();
   recruit.movesLeft = recruit.movesMax;
   recruit.scoreOpen = false;
+  recruit.scoreTotals = {};
+  recruit.scorePrev = {};
   fillHand(INITIAL_DEAL, DEAL_DELAY_MS, drawFromDeck, dealRun);
 }
 
@@ -273,6 +277,9 @@ function useMove(name) {
   // Draw does nothing when every hand slot is full, so no move is spent.
   // Score counts the hand in a popup and spends a move each time it is used.
   if (name === 'score') {
+    // Each score adds the hand's symbols to the running total; only the new ones are typed out.
+    recruit.scorePrev = { ...recruit.scoreTotals };
+    countHandSymbols().forEach(r => { recruit.scoreTotals[r.name] = (recruit.scoreTotals[r.name] || 0) + r.count; });
     recruit.scoreOpen = true;
     recruit.scoreStart = performance.now();
     spendMove();
@@ -411,20 +418,23 @@ function drawSymbolIcon(name, x, y, w, h) {
   ctx.drawImage(img, src.x, src.y, src.w, src.h, offsetX + x * scale, offsetY + y * scale, w * scale, h * scale);
 }
 
-// Score window: one row per symbol kind, typed out one item at a time (the count, then each icon).
+// Score window: one row per symbol kind from the running total. Symbols from earlier scores are
+// already shown; the new ones are typed out one item at a time (the count for a new row, then each icon).
 function drawScoreOverlay() {
-  const SCORE_TYPE_MS = 120, ICON_W = 36, ICON_H = 42, ICON_STEP = 40, ROW_STEP = 58;
+  const SCORE_TYPE_MS = 120;
   shade({ x: 0, y: 0, w: MAIN_W, h: MAIN_H }, 'rgba(0,0,0,0.7)');
   shade(DECK_PANEL, '#1b2b28');
-  artText('symbols in hand', DECK_PANEL.x + DECK_PANEL.w / 2, DECK_PANEL.y + 40, 30, '#ddd');
-  const rows = countHandSymbols();
+  artText('symbols scored', DECK_PANEL.x + DECK_PANEL.w / 2, DECK_PANEL.y + 40, 30, '#ddd');
+  const rows = Object.keys(DECK_COUNTS).filter(k => recruit.scoreTotals[k]).map(k => ({ name: k, count: recruit.scoreTotals[k], prev: recruit.scorePrev[k] || 0 }));
   if (rows.length === 0) artText('no cards in hand', DECK_PANEL.x + DECK_PANEL.w / 2, DECK_PANEL.y + 150, 26, '#ddd');
+  const rowStep = Math.min(58, 330 / rows.length), iconH = Math.min(42, rowStep - 6), iconW = iconH * 36 / 42;
   let revealed = Math.floor((performance.now() - recruit.scoreStart) / SCORE_TYPE_MS);
   rows.forEach((r, i) => {
-    const y = DECK_PANEL.y + 80 + i * ROW_STEP;
-    if (revealed-- > 0) artText(`x${r.count}`, DECK_PANEL.x + 30, y + ICON_H / 2, 32, '#ddd', 'left');
+    const y = DECK_PANEL.y + 80 + i * rowStep;
+    const step = Math.min(iconW + 4, 700 / r.count);
+    if (r.prev || revealed-- > 0) artText(`x${r.count}`, DECK_PANEL.x + 30, y + iconH / 2, 32, '#ddd', 'left');
     for (let n = 0; n < r.count; n++) {
-      if (revealed-- > 0) drawSymbolIcon(r.name, DECK_PANEL.x + 120 + n * ICON_STEP, y, ICON_W, ICON_H);
+      if (n < r.prev || revealed-- > 0) drawSymbolIcon(r.name, DECK_PANEL.x + 120 + n * step, y, iconW, iconH);
     }
   });
   drawLabelBox(DECK_CLOSE, 'close');
