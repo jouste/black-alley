@@ -278,15 +278,8 @@ function useMove(name) {
   console.log(name);
 }
 
-// Spends one move. When the last move is used, the empty hand slots are refilled with coins.
 function spendMove() {
   recruit.movesLeft--;
-  if (recruit.movesLeft === 0) dealCoinsToEmptySlots();
-}
-
-// Deals new coin cards one at a time into empty hand slots, waiting DEAL_DELAY_MS before each.
-function dealCoinsToEmptySlots() {
-  fillHand(HAND_MAX, DEAL_DELAY_MS, () => makeCard('coin'), dealRun);
 }
 
 function handleSectionDown(p) {

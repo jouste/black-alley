@@ -52,7 +52,6 @@ Read it at the start of every session. Update it whenever setup, structure, or b
     - `match` needs exactly two selected cards of the same kind. It merges them into one card (`matchSelected`) whose `mult` is the sum of both (a plain card has `mult` 1). The `mult` value is stored but not shown on the card. The hand closes up to one fewer slot. An invalid selection spends no move.
     - `destroy` works like `match`: select exactly two cards, then press `destroy`. It removes them (`destroySelected`) and spends the move. With fewer or more than two selected, nothing happens and no move is spent. There are no confirm or cancel buttons.
     - `score` only spends a move and logs. Its rules are not defined yet.
-    - When the last move is spent (`spendMove`, `movesLeft` reaches 0), empty hand slots are refilled with new `coin` cards one at a time (`dealCoinsToEmptySlots`), waiting `DEAL_DELAY_MS` (350 ms) before each card.
   - Deck (`DECK_RECT`): opens an overlay (`drawDeckOverlay`) showing the remaining cards as card images in a 7-per-row grid. `close` (`DECK_CLOSE`) closes it.
   - Hand cards are drawn rotated by a random angle of up to `CARD_TILT_DEG` (3°) either way, fixed when the card is made (`makeCard`). The empty slot frames stay straight.
   - Clicking a hand card toggles it in `recruit.selected` (a Set of slot indexes). Selected cards get a `rgba(255,255,255,0.3)` overlay to look brighter.
