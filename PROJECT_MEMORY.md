@@ -21,6 +21,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 | `screens/title-screen.png` | Title art (1083x698) with "Black Alley" and the "new game" and "continue" buttons already painted in. |
 | `screens/button_recruit-move.png` | Move button art (175x71) drawn over the draw, destroy, match, and score buttons. Labels are temporary text drawn on top. Hover brightens and press darkens (`moveHover`, `movePressed`). |
 | `screens/button-back.png` | Small back button art (72x71) drawn in the top-left corner of every section screen (`BACK`). Hover brightens and press darkens. |
+| `screens/moves_on.png`, `screens/moves_off.png` | Move icon art (65x67) for a remaining move and a spent move. Drawn in the Recruit moves area. |
 | `screens/button-plus.png` | Plus button art (72x71) for refilling moves on the Recruit screen. |
 | `screens/main-screen.png` | Main hub art (1091x706) with four panels: Recruit, Roster, Scheme, Stalk. |
 | `screens/recruit-screen01.png` | Recruit screen art (1091x706). Name, hands, moves, and hand-slot text are painted over at runtime. |
@@ -46,7 +47,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 - Recruit screen (`drawRecruit`, art `recruit-screen01.png`):
   - Entering it calls `startRecruit()`: rebuilds the full deck from `CARD_NAMES`, shuffles it (`shuffle`), clears the hand, refills moves to `movesMax`, and deals `INITIAL_DEAL` (4) cards one at a time through `fillHand`.
   - Name box (`NAME_BOX`) shows `recruit.name`. Hands box (`HANDS_BOX`) shows `recruit.hands`. The art is repainted with `shade()` first to cover the baked-in text.
-  - Moves: four circles (`MOVE_BUTTONS` are the clickable regions). Filled = remaining (`recruit.movesLeft`). The player starts with 4 moves (`movesMax`). Each click calls `useMove(name)`, which spends one move.
+  - Moves: four move icons drawn in the moves area (`MOVE_ON_IMG` = `screens/moves_on.png` for a remaining move, `MOVE_OFF_IMG` = `screens/moves_off.png` for a spent one; 65x67 art, drawn at native size). `recruit.movesLeft` sets which shows. `MOVE_BUTTONS` are the clickable action regions. The player starts with 4 moves (`movesMax`). Each click calls `useMove(name)`, which spends one move.
     - Plus button (`PLUS_BTN`, 544, 44, 52x52, art `screens/button-plus.png`) sits left of the "moves" text. Press sets `movesLeft` back to `movesMax`, adds one to `recruit.hands`, and spends no move. Hover brightens and press darkens (`plusHover`, `plusPressed`).
     - `draw` deals one card from the deck, up to `HAND_MAX` (6), one card after `DEAL_DELAY_MS` (350 ms). It does nothing, and spends no move, when the hand is full or another deal is still running (`activeDeals`).
     - `match` needs exactly two selected cards of the same kind. It merges them into one card (`matchSelected`) whose `mult` is the sum of both (a plain card has `mult` 1). The `mult` value is stored but not shown on the card. The hand closes up to one fewer slot. An invalid selection spends no move.
@@ -94,4 +95,5 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 - Added `screens/main-screen.png` hub with Recruit, Scheme, and Stalk panels (hover brightens, press darkens, click opens a placeholder section screen with back). "new game" now opens the hub. Uncommitted at time of writing.
 - Added the card images in `cards/` and sized the hand slots to match (164x230). Moved the Recruit back button above the 6th slot. Set the deck to 13 cards (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death). Verified in browser with no JS errors. Uncommitted at time of writing.
 - Recruit: added a card-tilt, a 350 ms deal delay on every deal, a shuffled opening deal, coin refill after the last move, slot art at 80% size, an envelope, 3 sneak cards (17-card deck), and matched art (`MATCHED_IMGS`) for merged cards. Verified in browser with no JS errors. Uncommitted at time of writing.
+- Recruit: replaced the move circles with `screens/moves_on.png` (remaining) and `screens/moves_off.png` (spent). Uncommitted at time of writing.
 

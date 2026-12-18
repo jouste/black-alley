@@ -43,6 +43,8 @@ const MOVES_AREA = { x: 780, y: 40, w: 270, h: 64 };
 const PLUS_BTN = { x: 544, y: 44, w: 52, h: 52 };
 const PLUS_IMG = loadImage('screens/button-plus.png');
 const MOVE_IMG = loadImage('screens/button_recruit-move.png');
+const MOVE_ON_IMG = loadImage('screens/moves_on.png');
+const MOVE_OFF_IMG = loadImage('screens/moves_off.png');
 // Hover and press state for the plus button, which refills moves.
 let plusHover = false, plusPressed = false;
 let moveHover = -1, movePressed = -1;
@@ -356,13 +358,8 @@ function drawRecruit() {
     artText(b.name, b.x + b.w / 2, b.y + b.h / 2, 30, INK); // temporary label
   });
   for (let i = 0; i < recruit.movesMax; i++) {
-    ctx.beginPath();
-    ctx.arc(offsetX + (812 + i * 67) * scale, offsetY + 70 * scale, 28 * scale, 0, Math.PI * 2);
-    ctx.fillStyle = i < recruit.movesLeft ? '#7fa097' : '#213a34';
-    ctx.fill();
-    ctx.lineWidth = 3 * scale;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
+    const img = i < recruit.movesLeft ? MOVE_ON_IMG : MOVE_OFF_IMG;
+    if (img.complete) ctx.drawImage(img, offsetX + (812 + i * 67 - 32.5) * scale, offsetY + (70 - 33.5) * scale, 65 * scale, 67 * scale);
   }
 
   shade(HAND_AREA, PANEL);
