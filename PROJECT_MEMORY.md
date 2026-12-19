@@ -57,7 +57,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Hand cards are drawn rotated by a random angle of up to `CARD_TILT_DEG` (3°) either way, fixed when the card is made (`makeCard`). The empty slot frames stay straight.
   - Clicking a hand card toggles it in `recruit.selected` (a Set of slot indexes). Selected cards get a `rgba(255,255,255,0.3)` overlay to look brighter.
   - Back button is the shared `BACK` (20, 20, 52x52) in the top-left corner, with the same hover and press shading. It returns to `'main'`.
-  - Deck contents come from `DECK_COUNTS` (3 dagger, 2 guard, 2 candle, 2 omen, 1 death, 1 envelope, 3 sneak; 14 cards). Coin is removed from the deck and kept for a possible separate currency. Each card key maps to `cards/ba_card_<key>.png` (164x230).
+  - Deck contents come from `DECK_COUNTS` (5 dagger, 4 guard, 4 candle, 4 omen, 3 death, 1 envelope, 5 sneak; 26 cards). Coin is removed from the deck and kept for a possible separate currency. Each card key maps to `cards/ba_card_<key>.png` (164x230).
   - Each card has a `matches` count (starts at 0) that limits merges: a merge sets the kept card's count to the higher of the two plus one, and is refused when either card already has 3 (`MAX_MATCHES`). Art is chosen by `mult` in `drawRecruit`: `MATCHED_IMGS[name][2]` (`cards/ba_card_<key>2.png`) at mult 2, `[3]` (`cards/ba_card_<key>3.png`) at mult 3 or more. Keys with no matched files (death, envelope) keep the normal art.
 
 - Hand cards are objects `{ name, mult }`; the deck holds plain name strings.
@@ -96,5 +96,6 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 - Added the card images in `cards/` and sized the hand slots to match (164x230). Moved the Recruit back button above the 6th slot. Set the deck to 13 cards (3 dagger, 2 guard, 2 candle, 3 coin, 2 omen, 1 death). Verified in browser with no JS errors. Uncommitted at time of writing.
 - Recruit: added a card-tilt, a 350 ms deal delay on every deal, a shuffled opening deal, coin refill after the last move, slot art at 80% size, an envelope, 3 sneak cards (17-card deck), and matched art (`MATCHED_IMGS`) for merged cards. Verified in browser with no JS errors. Uncommitted at time of writing.
 - Recruit: replaced the move circles with `screens/moves_on.png` (remaining) and `screens/moves_off.png` (spent). Uncommitted at time of writing.
-- Removed coin from the Recruit deck (now 14 cards) and from `MATCHED_IMGS`. Coin art stays in `cards/` for a possible separate currency. Uncommitted at time of writing.
+- Removed coin from the Recruit deck and from `MATCHED_IMGS`. Coin art stays in `cards/` for a possible separate currency. Uncommitted at time of writing.
+- Raised the Recruit deck to 26 cards: +2 each of dagger, guard, candle, omen, death, and sneak. Envelope stays at 1. Uncommitted at time of writing.
 
