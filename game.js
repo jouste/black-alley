@@ -14,13 +14,24 @@ const recruitImg = loadImage('screens/recruit-screen01.png');
 const TITLE_W = 1083, TITLE_H = 698;
 const MAIN_W = 1091, MAIN_H = 706;
 
+// Coin counter: the art is "coin + Coin:" and the number is drawn to its left.
+const COIN_ART = loadImage('screens/coin_art.png');
+const COIN_ART_W = 199, COIN_ART_H = 94;
+const COIN_ICON = { x: 0, y: 0, w: 86, h: 94 }; // coin only, without the label
+const START_COINS = 4;
+const INTRO_FADE_MS = 800, INTRO_COIN_MS = 500, INTRO_HOLD_MS = 1000, INTRO_OUT_MS = 800;
+const INTRO_END_MS = INTRO_FADE_MS + START_COINS * INTRO_COIN_MS + INTRO_HOLD_MS;
+let coins = 0;
+let introStart = 0;    // performance.now() when the intro began
+let fadeOutStart = -1; // performance.now() when the fade from black into the hub began
+
 let scale = 1, offsetX = 0, offsetY = 0;
-let screen = 'title'; // 'title' | 'main' | 'section'
+let screen = 'title'; // 'title' | 'intro' | 'main' | 'section'
 let openSection = null;
 let hover = -1, pressed = -1;
 
 const titleButtons = [
-  { x: 693, y: 350, w: 242, h: 102, onClick: () => { screen = 'main'; } },
+  { x: 693, y: 350, w: 242, h: 102, onClick: startIntro },
   { x: 693, y: 474, w: 242, h: 108, onClick: () => console.log('continue') },
 ];
 const sections = [
@@ -111,6 +122,7 @@ function sectionTargets() {
   return [BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
 }
 function isClickable(p) {
+  if (screen === 'intro') return false;
   if (screen === 'title') return titleButtons.some(b => hit(b, p));
   if (screen === 'main') return hubIndexAt(p) !== -1;
   return sectionTargets().some(r => hit(r, p));
@@ -127,6 +139,7 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; backHover = false; backPressed = false; });
 canvas.addEventListener('pointerdown', e => {
   const p = toArt(e);
+  if (screen === 'intro') return;
   if (screen === 'title') {
     const b = titleButtons.find(b => hit(b, p));
     if (b) b.onClick();
@@ -167,10 +180,18 @@ function drawLabelBox(r, label) {
 
 function draw() {
   layout();
+  const now = performance.now();
+  if (screen === 'intro' && now - introStart >= INTRO_END_MS) {
+    screen = 'main';
+    coins = START_COINS;
+    fadeOutStart = now;
+  }
   ctx.fillStyle = '#0a0a0f';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   if (screen === 'title') {
     drawArt(titleImg, TITLE_W, TITLE_H);
+  } else if (screen === 'intro') {
+    drawIntro(now - introStart);
   } else if (screen === 'main') {
     drawArt(mainImg, MAIN_W, MAIN_H);
     sections.forEach((s, i) => {
@@ -182,9 +203,55 @@ function draw() {
   } else {
     drawPlaceholder();
   }
+  if (screen === 'main' || screen === 'section') drawCoinCounter();
+  if (fadeOutStart >= 0) {
+    const a = 1 - (now - fadeOutStart) / INTRO_OUT_MS;
+    if (a > 0) {
+      ctx.fillStyle = `rgba(10,10,15,${a})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+  }
   requestAnimationFrame(draw);
 }
 draw();
+
+// Intro: the title fades to black, then coins appear one at a time in the center.
+function startIntro() {
+  coins = 0;
+  introStart = performance.now();
+  screen = 'intro';
+}
+
+function drawIntro(t) {
+  if (titleImg.complete) {
+    const s = Math.min(canvas.width / TITLE_W, canvas.height / TITLE_H);
+    ctx.drawImage(titleImg, (canvas.width - TITLE_W * s) / 2, (canvas.height - TITLE_H * s) / 2, TITLE_W * s, TITLE_H * s);
+  }
+  ctx.fillStyle = `rgba(10,10,15,${Math.min(1, t / INTRO_FADE_MS)})`;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  if (!COIN_ART.complete) return;
+  const shown = Math.min(START_COINS, Math.max(0, Math.floor((t - INTRO_FADE_MS) / INTRO_COIN_MS) + 1));
+  const gap = 20;
+  const x0 = MAIN_W / 2 - (START_COINS * COIN_ICON.w + (START_COINS - 1) * gap) / 2;
+  const y = MAIN_H / 2 - COIN_ICON.h / 2;
+  for (let i = 0; i < shown; i++) {
+    ctx.drawImage(COIN_ART, COIN_ICON.x, COIN_ICON.y, COIN_ICON.w, COIN_ICON.h,
+      offsetX + (x0 + i * (COIN_ICON.w + gap)) * scale, offsetY + y * scale, COIN_ICON.w * scale, COIN_ICON.h * scale);
+  }
+}
+
+// Top-right coin counter on the hub and section screens, with the number to the left of the art.
+function drawCoinCounter() {
+  const size = 40, margin = 12;
+  const right = MAIN_W - margin;
+  ctx.font = `${size * scale}px monospace`;
+  const numW = ctx.measureText(String(coins)).width / scale;
+  artText(String(coins), right, margin + COIN_ART_H / 2, size, '#ddd', 'right');
+  if (COIN_ART.complete) {
+    ctx.drawImage(COIN_ART, offsetX + (right - numW - 12 - COIN_ART_W) * scale, offsetY + margin * scale, COIN_ART_W * scale, COIN_ART_H * scale);
+  }
+}
 
 function artText(str, x, y, size, color, align = 'center') {
   ctx.fillStyle = color;

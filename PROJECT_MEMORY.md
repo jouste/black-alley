@@ -22,6 +22,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 | `screens/button_recruit-move.png` | Move button art (175x71) drawn over the draw, destroy, match, and score buttons. Labels are temporary text drawn on top. Hover brightens and press darkens (`moveHover`, `movePressed`). |
 | `screens/button-back.png` | Small back button art (72x71) drawn in the top-left corner of every section screen (`BACK`). Hover brightens and press darkens. |
 | `screens/moves_on.png`, `screens/moves_off.png` | Move icon art (65x67) for a remaining move and a spent move. Drawn in the Recruit moves area. |
+| `screens/coin_art.png` | Coin counter art (199x94): a coin and the "Coin:" label. Top-right on hub and section screens; the number is drawn beside it. |
 | `screens/button-plus.png` | Plus button art (72x71) for refilling moves on the Recruit screen. |
 | `screens/main-screen.png` | Main hub art (1091x706) with four panels: Recruit, Roster, Scheme, Stalk. |
 | `screens/recruit-screen01.png` | Recruit screen art (1091x706). Name, hands, moves, and hand-slot text are painted over at runtime. |
@@ -32,12 +33,14 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 ## How the game works (current state)
 
 - `game.js` gets the canvas and its 2D context. Images are loaded up front.
-- Screens are tracked in `screen`: `'title'`, `'main'`, or `'section'`.
+- Screens are tracked in `screen`: `'title'`, `'intro'`, `'main'`, or `'section'`.
 - Each screen has its own art size. `layout()` letterboxes the current art to the window and sets `scale`, `offsetX`, and `offsetY`. It runs every frame and before each pointer event.
 - Hit areas are in the art's pixel space, not screen pixels. To move a button or panel, change its coordinates in `game.js`.
 - Title (`titleButtons`):
-  - "new game" (693, 350, 242x102) goes to `'main'`.
+  - "new game" (693, 350, 242x102) calls `startIntro()`.
   - "continue" (693, 474, 242x108) logs `continue`. It's a placeholder.
+- Intro (`screen = 'intro'`, `drawIntro`): the title fades to black over `INTRO_FADE_MS`. Then 4 coin icons (cropped from `screens/coin_art.png`, `COIN_ICON`) appear one at a time in the center every `INTRO_COIN_MS`. After a hold, the screen switches to `'main'` with `coins = START_COINS` (4) and fades in from black (`fadeOutStart`). Clicks are ignored during the intro.
+- Coin counter (`drawCoinCounter`): drawn in the top-right of the hub and section screens, not the title or intro. It is `screens/coin_art.png` (199x94, "coin + Coin:") with the number (`coins`) drawn to its left.
 - Main hub (`sections`, art 1091x706):
   - Recruit (10, 8, 345x540), Roster (10, 556, 345x138), Scheme (362, 8, 371x687), Stalk (740, 8, 345x687). Recruit stops above Roster so the two do not overlap.
   - Hover: `hover` is set on pointer move. The panel is overlaid with `rgba(255,255,255,0.2)`.
@@ -98,4 +101,5 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 - Recruit: replaced the move circles with `screens/moves_on.png` (remaining) and `screens/moves_off.png` (spent). Uncommitted at time of writing.
 - Removed coin from the Recruit deck and from `MATCHED_IMGS`. Coin art stays in `cards/` for a possible separate currency. Uncommitted at time of writing.
 - Raised the Recruit deck to 26 cards: +2 each of dagger, guard, candle, omen, death, and sneak. Envelope stays at 1. Uncommitted at time of writing.
+- Added a coin counter (`screens/coin_art.png`, top-right of hub and section screens) and an intro after "new game": title fades to black, 4 coins appear one at a time, then the hub fades in with 4 coins. Uncommitted at time of writing.
 
