@@ -17,7 +17,7 @@ const MAIN_W = 1091, MAIN_H = 706;
 // Coin counter: the art is "coin + Coin:" and the number is drawn to its left.
 const COIN_ART = loadImage('screens/coin_art.png');
 const COIN_ART_W = 199, COIN_ART_H = 94;
-const COIN_ICON = { x: 0, y: 0, w: 86, h: 94 }; // coin only, without the label
+const INTRO_ICON = { w: 65, h: 67 }; // moves_on.png at native size
 const START_COINS = 4;
 const INTRO_FADE_MS = 800, INTRO_COIN_MS = 500, INTRO_HOLD_MS = 1000, INTRO_OUT_MS = 800;
 const INTRO_END_MS = INTRO_FADE_MS + START_COINS * INTRO_COIN_MS + INTRO_HOLD_MS;
@@ -247,16 +247,15 @@ function drawIntro(t) {
   ctx.fillStyle = `rgba(10,10,15,${Math.min(1, t / INTRO_FADE_MS)})`;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  if (!COIN_ART.complete) return;
+  if (!MOVE_ON_IMG.complete) return;
   const shown = Math.min(START_COINS, Math.max(0, Math.floor((t - INTRO_FADE_MS) / INTRO_COIN_MS) + 1));
   const gap = 20;
-  const x0 = MAIN_W / 2 - (START_COINS * COIN_ICON.w + (START_COINS - 1) * gap) / 2;
-  const y = MAIN_H / 2 - COIN_ICON.h / 2;
+  const x0 = MAIN_W / 2 - (START_COINS * INTRO_ICON.w + (START_COINS - 1) * gap) / 2;
+  const y = MAIN_H / 2 - INTRO_ICON.h / 2;
   ctx.save();
   ctx.translate(0, HUD_H * scale);
   for (let i = 0; i < shown; i++) {
-    ctx.drawImage(COIN_ART, COIN_ICON.x, COIN_ICON.y, COIN_ICON.w, COIN_ICON.h,
-      offsetX + (x0 + i * (COIN_ICON.w + gap)) * scale, offsetY + y * scale, COIN_ICON.w * scale, COIN_ICON.h * scale);
+    ctx.drawImage(MOVE_ON_IMG, offsetX + (x0 + i * (INTRO_ICON.w + gap)) * scale, offsetY + y * scale, INTRO_ICON.w * scale, INTRO_ICON.h * scale);
   }
   ctx.restore();
 }

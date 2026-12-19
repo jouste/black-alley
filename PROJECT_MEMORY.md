@@ -39,7 +39,7 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 - Title (`titleButtons`):
   - "new game" (693, 350, 242x102) calls `startIntro()`.
   - "continue" (693, 474, 242x108) logs `continue`. It's a placeholder.
-- Intro (`screen = 'intro'`, `drawIntro`): the title fades to black over `INTRO_FADE_MS`. Then 4 coin icons (cropped from `screens/coin_art.png`, `COIN_ICON`) appear one at a time in the center every `INTRO_COIN_MS`. After a hold, the screen switches to `'main'` with `coins = START_COINS` (4) and fades in from black (`fadeOutStart`). Clicks are ignored during the intro.
+- Intro (`screen = 'intro'`, `drawIntro`): the title fades to black over `INTRO_FADE_MS`. Then 4 `screens/moves_on.png` icons (`INTRO_ICON`, native size) appear one at a time in the center every `INTRO_COIN_MS`. After a hold, the screen switches to `'main'` with `coins = START_COINS` (4) and fades in from black (`fadeOutStart`). Clicks are ignored during the intro.
 - Coin counter (`drawCoinCounter`): a black strip `HUD_H` (75) px tall across the top of the screen on the hub and section screens. The art is drawn below it (translated by `HUD_H * scale`), so the strip covers nothing. The strip holds `screens/coin_art.png` (199x94, "coin + Coin:") at `COIN_HUD_SCALE` (0.6) at the top-right, with the number (`coins`) drawn to its left.
 - The hub and section screens fill the area beside the art with `#213a34`. The title and intro keep their own backgrounds.
 - Main hub (`sections`, art 1091x706):
