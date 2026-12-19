@@ -21,6 +21,8 @@ const COIN_ICON = { x: 0, y: 0, w: 86, h: 94 }; // coin only, without the label
 const START_COINS = 4;
 const INTRO_FADE_MS = 800, INTRO_COIN_MS = 500, INTRO_HOLD_MS = 1000, INTRO_OUT_MS = 800;
 const INTRO_END_MS = INTRO_FADE_MS + START_COINS * INTRO_COIN_MS + INTRO_HOLD_MS;
+// Black strip across the top of the hub, intro, and section screens, holding the coin counter.
+const HUD_H = 150;
 let coins = 0;
 let introStart = 0;    // performance.now() when the intro began
 let fadeOutStart = -1; // performance.now() when the fade from black into the hub began
@@ -104,15 +106,22 @@ function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
 addEventListener('resize', resize); resize();
 
 function layout() {
-  const f = screen === 'title' ? { w: TITLE_W, h: TITLE_H } : { w: MAIN_W, h: MAIN_H };
-  scale = Math.min(canvas.width / f.w, canvas.height / f.h);
-  offsetX = (canvas.width - f.w * scale) / 2;
-  offsetY = (canvas.height - f.h * scale) / 2;
+  if (screen === 'title') {
+    scale = Math.min(canvas.width / TITLE_W, canvas.height / TITLE_H);
+    offsetX = (canvas.width - TITLE_W * scale) / 2;
+    offsetY = (canvas.height - TITLE_H * scale) / 2;
+    return;
+  }
+  // Hub, section, and intro share one frame: the HUD strip sits at the top of the screen and the art is drawn below it.
+  scale = Math.min(canvas.width / MAIN_W, canvas.height / (MAIN_H + HUD_H));
+  offsetX = (canvas.width - MAIN_W * scale) / 2;
+  offsetY = 0;
 }
 
 function toArt(e) {
   layout();
-  return { x: (e.clientX - offsetX) / scale, y: (e.clientY - offsetY) / scale };
+  const top = screen === 'title' ? 0 : HUD_H * scale;
+  return { x: (e.clientX - offsetX) / scale, y: (e.clientY - offsetY - top) / scale };
 }
 function hit(r, p) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
 function hubIndexAt(p) { return sections.findIndex(s => hit(s, p)); }
@@ -192,18 +201,23 @@ function draw() {
     drawArt(titleImg, TITLE_W, TITLE_H);
   } else if (screen === 'intro') {
     drawIntro(now - introStart);
-  } else if (screen === 'main') {
-    drawArt(mainImg, MAIN_W, MAIN_H);
-    sections.forEach((s, i) => {
-      if (i === pressed) shade(s, 'rgba(0,0,0,0.55)');
-      else if (i === hover) shade(s, 'rgba(255,255,255,0.2)');
-    });
-  } else if (openSection.name === 'Recruit') {
-    drawRecruit();
   } else {
-    drawPlaceholder();
+    ctx.save();
+    ctx.translate(0, HUD_H * scale);
+    if (screen === 'main') {
+      drawArt(mainImg, MAIN_W, MAIN_H);
+      sections.forEach((s, i) => {
+        if (i === pressed) shade(s, 'rgba(0,0,0,0.55)');
+        else if (i === hover) shade(s, 'rgba(255,255,255,0.2)');
+      });
+    } else if (openSection.name === 'Recruit') {
+      drawRecruit();
+    } else {
+      drawPlaceholder();
+    }
+    ctx.restore();
+    drawCoinCounter();
   }
-  if (screen === 'main' || screen === 'section') drawCoinCounter();
   if (fadeOutStart >= 0) {
     const a = 1 - (now - fadeOutStart) / INTRO_OUT_MS;
     if (a > 0) {
@@ -235,22 +249,29 @@ function drawIntro(t) {
   const gap = 20;
   const x0 = MAIN_W / 2 - (START_COINS * COIN_ICON.w + (START_COINS - 1) * gap) / 2;
   const y = MAIN_H / 2 - COIN_ICON.h / 2;
+  ctx.save();
+  ctx.translate(0, HUD_H * scale);
   for (let i = 0; i < shown; i++) {
     ctx.drawImage(COIN_ART, COIN_ICON.x, COIN_ICON.y, COIN_ICON.w, COIN_ICON.h,
       offsetX + (x0 + i * (COIN_ICON.w + gap)) * scale, offsetY + y * scale, COIN_ICON.w * scale, COIN_ICON.h * scale);
   }
+  ctx.restore();
 }
 
-// Top-right coin counter on the hub and section screens, with the number to the left of the art.
+// Black strip at the top of the screen with the coin art and the coin number to its left.
 function drawCoinCounter() {
-  const size = 40, margin = 12;
-  const right = MAIN_W - margin;
-  ctx.font = `${size * scale}px monospace`;
-  const numW = ctx.measureText(String(coins)).width / scale;
-  artText(String(coins), right, margin + COIN_ART_H / 2, size, '#ddd', 'right');
-  if (COIN_ART.complete) {
-    ctx.drawImage(COIN_ART, offsetX + (right - numW - 12 - COIN_ART_W) * scale, offsetY + margin * scale, COIN_ART_W * scale, COIN_ART_H * scale);
-  }
+  const h = HUD_H * scale;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, h);
+  const artW = COIN_ART_W * scale, artH = COIN_ART_H * scale;
+  const artX = canvas.width - 24 * scale - artW;
+  const artY = (h - artH) / 2;
+  if (COIN_ART.complete) ctx.drawImage(COIN_ART, artX, artY, artW, artH);
+  ctx.font = `${60 * scale}px monospace`;
+  ctx.fillStyle = '#ddd';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(coins), artX - 16 * scale, h / 2);
 }
 
 function artText(str, x, y, size, color, align = 'center') {
