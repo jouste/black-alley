@@ -40,7 +40,8 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - "new game" (693, 350, 242x102) calls `startIntro()`.
   - "continue" (693, 474, 242x108) logs `continue`. It's a placeholder.
 - Intro (`screen = 'intro'`, `drawIntro`): the title fades to black over `INTRO_FADE_MS`. Then 4 coin icons (cropped from `screens/coin_art.png`, `COIN_ICON`) appear one at a time in the center every `INTRO_COIN_MS`. After a hold, the screen switches to `'main'` with `coins = START_COINS` (4) and fades in from black (`fadeOutStart`). Clicks are ignored during the intro.
-- Coin counter (`drawCoinCounter`): a black strip `HUD_H` (150) px tall across the top of the screen on the hub and section screens. The art is drawn below it (translated by `HUD_H * scale`), so the strip covers nothing. The strip holds `screens/coin_art.png` (199x94, "coin + Coin:") at the top-right, with the number (`coins`) drawn to its left.
+- Coin counter (`drawCoinCounter`): a black strip `HUD_H` (75) px tall across the top of the screen on the hub and section screens. The art is drawn below it (translated by `HUD_H * scale`), so the strip covers nothing. The strip holds `screens/coin_art.png` (199x94, "coin + Coin:") at `COIN_HUD_SCALE` (0.6) at the top-right, with the number (`coins`) drawn to its left.
+- The hub and section screens fill the area beside the art with `#213a34`. The title and intro keep their own backgrounds.
 - Main hub (`sections`, art 1091x706):
   - Recruit (10, 8, 345x540), Roster (10, 556, 345x138), Scheme (362, 8, 371x687), Stalk (740, 8, 345x687). Recruit stops above Roster so the two do not overlap.
   - Hover: `hover` is set on pointer move. The panel is overlaid with `rgba(255,255,255,0.2)`.
@@ -103,4 +104,5 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 - Raised the Recruit deck to 26 cards: +2 each of dagger, guard, candle, omen, death, and sneak. Envelope stays at 1. Uncommitted at time of writing.
 - Added a coin counter (`screens/coin_art.png`) and an intro after "new game": title fades to black, 4 coins appear one at a time, then the hub fades in with 4 coins. Uncommitted at time of writing.
 - Moved the coin counter into a 150 px black strip at the top of the hub, intro, and section screens. Hub and section art now sits below the strip (`layout()` fits art plus `HUD_H`, top-aligned). Uncommitted at time of writing.
+- Halved the black strip to 75 px (coin art scaled to 0.6). Filled the sides beside the hub and section art with `#213a34`. Uncommitted at time of writing.
 

@@ -22,7 +22,8 @@ const START_COINS = 4;
 const INTRO_FADE_MS = 800, INTRO_COIN_MS = 500, INTRO_HOLD_MS = 1000, INTRO_OUT_MS = 800;
 const INTRO_END_MS = INTRO_FADE_MS + START_COINS * INTRO_COIN_MS + INTRO_HOLD_MS;
 // Black strip across the top of the hub, intro, and section screens, holding the coin counter.
-const HUD_H = 150;
+const HUD_H = 75;
+const COIN_HUD_SCALE = 0.6; // coin art size inside the strip
 let coins = 0;
 let introStart = 0;    // performance.now() when the intro began
 let fadeOutStart = -1; // performance.now() when the fade from black into the hub began
@@ -202,6 +203,8 @@ function draw() {
   } else if (screen === 'intro') {
     drawIntro(now - introStart);
   } else {
+    ctx.fillStyle = '#213a34';
+    ctx.fillRect(0, HUD_H * scale, canvas.width, canvas.height);
     ctx.save();
     ctx.translate(0, HUD_H * scale);
     if (screen === 'main') {
@@ -263,11 +266,11 @@ function drawCoinCounter() {
   const h = HUD_H * scale;
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, canvas.width, h);
-  const artW = COIN_ART_W * scale, artH = COIN_ART_H * scale;
+  const artW = COIN_ART_W * scale * COIN_HUD_SCALE, artH = COIN_ART_H * scale * COIN_HUD_SCALE;
   const artX = canvas.width - 24 * scale - artW;
   const artY = (h - artH) / 2;
   if (COIN_ART.complete) ctx.drawImage(COIN_ART, artX, artY, artW, artH);
-  ctx.font = `${60 * scale}px monospace`;
+  ctx.font = `${36 * scale}px monospace`;
   ctx.fillStyle = '#ddd';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
