@@ -49,7 +49,9 @@ Read it at the start of every session. Update it whenever setup, structure, or b
   - Release on the same panel opens `'section'` with `openSection` set to that section.
 - Section screen: a placeholder that shows the section name and the shared back button (`BACK`, 20, 20, 52x52, art `screens/button-back.png`) that returns to `'main'`. Used by Scheme, Stalk, Roster, and Recruit. Hover brightens and press darkens (`backHover`, `backPressed`).
 - Recruit screen (`drawRecruit`, art `recruit-screen01.png`):
-  - Entering it calls `startRecruit()`: rebuilds the full deck from `CARD_NAMES`, shuffles it (`shuffle`), clears the hand, refills moves to `movesMax`, and deals `INITIAL_DEAL` (4) cards one at a time through `fillHand`.
+  - Entering it calls `startRecruit()`: rebuilds the full deck from `CARD_NAMES`, shuffles it (`shuffle`), clears the hand (the hand starts empty), resets `coinCostUsed`, and refills moves to `movesMax`.
+  - Coin cost button (`COIN_COST_BTN`, 31, 365, 40x40, art `screens/button_coin_cost.png`; locked art `screens/button_coin_cost_stop.png`). Press calls `useCoinCost()`: if `coins` > 0 and not yet used, it spends one coin and deals `COIN_DEAL` (4) cards through `fillHand`. It then switches to the stop art and stays locked until `startRecruit()` runs again.
+  - The "HAND" label is baked into `recruit-screen01.png` at the old spot. `drawRecruit` covers it with two `shade()` patches and redraws it with `artText` at `HAND_LABEL` (124, 392).
   - Name box (`NAME_BOX`) shows `recruit.name`. Hands box (`HANDS_BOX`) shows `recruit.hands`. The art is repainted with `shade()` first to cover the baked-in text.
   - Moves: four move icons drawn in the moves area (`MOVE_ON_IMG` = `screens/moves_on.png` for a remaining move, `MOVE_OFF_IMG` = `screens/moves_off.png` for a spent one; 65x67 art, drawn at native size). `recruit.movesLeft` sets which shows. `MOVE_BUTTONS` are the clickable action regions. The player starts with 4 moves (`movesMax`). Each click calls `useMove(name)`, which spends one move.
     - Plus button (`PLUS_BTN`, 544, 44, 52x52, art `screens/button-plus.png`) sits left of the "moves" text. Press sets `movesLeft` back to `movesMax`, adds one to `recruit.hands`, and spends no move. Hover brightens and press darkens (`plusHover`, `plusPressed`).
@@ -105,4 +107,5 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 - Added a coin counter (`screens/coin_art.png`) and an intro after "new game": title fades to black, 4 coins appear one at a time, then the hub fades in with 4 coins. Uncommitted at time of writing.
 - Moved the coin counter into a 150 px black strip at the top of the hub, intro, and section screens. Hub and section art now sits below the strip (`layout()` fits art plus `HUD_H`, top-aligned). Uncommitted at time of writing.
 - Halved the black strip to 75 px (coin art scaled to 0.6). Filled the sides beside the hub and section art with `#213a34`. Uncommitted at time of writing.
+- Recruit: the hand now starts empty. Added the coin cost button (`button_coin_cost.png` / `button_coin_cost_stop.png`): it spends one coin to deal 4 cards and locks until the next Recruit visit. Moved the "HAND" label right to make room. Uncommitted at time of writing.
 

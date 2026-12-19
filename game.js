@@ -70,7 +70,13 @@ const MOVE_BUTTONS = [
   { name: 'score', x: 822, y: 195, w: 146, h: 62 },
 ];
 const HAND_AREA = { x: 184, y: 424, w: 668, h: 232 };
-const HAND_MAX = 6, INITIAL_DEAL = 4;
+const HAND_MAX = 6, COIN_DEAL = 4;
+// Coin cost button: spends one coin to deal COIN_DEAL cards. Locked until the Recruit screen is re-entered.
+const COIN_COST_BTN = { x: 31, y: 365, w: 40, h: 40 };
+const COIN_COST_IMG = loadImage('screens/button_coin_cost.png');
+const COIN_COST_STOP_IMG = loadImage('screens/button_coin_cost_stop.png');
+// The "HAND" label is baked into recruit-screen01.png at the old spot; it is covered and redrawn here.
+const HAND_LABEL = { x: 124, y: 392 };
 const DEAL_DELAY_MS = 350;
 const CARD_TILT_DEG = 3;
 const HAND_SLOTS = Array.from({ length: HAND_MAX }, (_, i) => ({ x: 28 + i * 174, y: 425, w: 164, h: 230 }));
@@ -95,6 +101,7 @@ const recruit = {
   movesLeft: 4,
   deck: [...CARD_NAMES],
   hand: [],
+  coinCostUsed: false,
   selected: new Set(),
   deckOpen: false,
   scoreOpen: false,
@@ -129,7 +136,8 @@ function hubIndexAt(p) { return sections.findIndex(s => hit(s, p)); }
 function sectionTargets() {
   if (openSection.name !== 'Recruit') return [BACK];
   if (recruit.deckOpen || recruit.scoreOpen) return [DECK_CLOSE];
-  return [BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
+  const coinCost = recruit.coinCostUsed || coins === 0 ? [] : [COIN_COST_BTN];
+  return [BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, ...coinCost, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
 }
 function isClickable(p) {
   if (screen === 'intro') return false;
@@ -304,17 +312,25 @@ function makeCard(name, mult = 1) {
   return { name, mult, matches: 0, angle: (Math.random() * 2 - 1) * CARD_TILT_DEG * Math.PI / 180 };
 }
 
-// Shuffles the full deck, clears the hand, and deals the opening hand one card at a time.
+// Shuffles the full deck and clears the hand. The hand starts empty; cards come from the coin cost button or draw.
 function startRecruit() {
   dealRun++;
   recruit.deck = shuffle([...CARD_NAMES]);
   recruit.hand = [];
+  recruit.coinCostUsed = false;
   recruit.selected.clear();
   recruit.movesLeft = recruit.movesMax;
   recruit.scoreOpen = false;
   recruit.scoreTotals = {};
   recruit.scorePrev = {};
-  fillHand(INITIAL_DEAL, DEAL_DELAY_MS, drawFromDeck, dealRun);
+}
+
+// Spends one coin to deal COIN_DEAL cards. The button locks after one use until the next startRecruit().
+function useCoinCost() {
+  if (recruit.coinCostUsed || coins === 0 || activeDeals > 0) return;
+  coins--;
+  recruit.coinCostUsed = true;
+  fillHand(Math.min(HAND_MAX, recruit.hand.length + COIN_DEAL), DEAL_DELAY_MS, drawFromDeck, dealRun);
 }
 
 function shuffle(cards) {
@@ -412,6 +428,7 @@ function handleSectionDown(p) {
     if (mi !== -1) {
       movePressed = mi;
       useMove(MOVE_BUTTONS[mi].name); return; }
+    if (hit(COIN_COST_BTN, p)) { useCoinCost(); return; }
     const slot = HAND_SLOTS.findIndex((s, i) => i < recruit.hand.length && hit(s, p));
     if (slot !== -1) {
       if (recruit.selected.has(slot)) recruit.selected.delete(slot);
@@ -429,6 +446,13 @@ function drawPlaceholder() {
 
 function drawRecruit() {
   drawArt(recruitImg, MAIN_W, MAIN_H);
+  // Cover the baked-in HAND label and its panel edge, then redraw the label further right.
+  shade({ x: 30, y: 380, w: 116, h: 25 }, '#213a34');
+  shade({ x: 30, y: 405, w: 116, h: 15 }, PANEL);
+  artText('HAND', HAND_LABEL.x, HAND_LABEL.y, 26, '#6f8f86', 'left');
+
+  const coinImg = recruit.coinCostUsed ? COIN_COST_STOP_IMG : COIN_COST_IMG;
+  if (coinImg.complete) ctx.drawImage(coinImg, offsetX + COIN_COST_BTN.x * scale, offsetY + COIN_COST_BTN.y * scale, COIN_COST_BTN.w * scale, COIN_COST_BTN.h * scale);
 
   shade({ x: NAME_BOX.x + 4, y: NAME_BOX.y + 4, w: NAME_BOX.w - 8, h: NAME_BOX.h - 8 }, CARD);
   artText(recruit.name, NAME_BOX.x + NAME_BOX.w / 2, NAME_BOX.y + NAME_BOX.h / 2, 32, INK);
