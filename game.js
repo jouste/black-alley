@@ -25,6 +25,9 @@ const INTRO_END_MS = INTRO_FADE_MS + START_COINS * INTRO_COIN_MS + INTRO_HOLD_MS
 const HUD_H = 75;
 const COIN_HUD_SCALE = 0.6; // coin art size inside the strip
 let coins = 0;
+// Recruited hands shown on the Roster screen, one row each. A row's cards are copies of the hand when recruit was pressed.
+let roster = [];
+let rosterHits = [];
 let introStart = 0;    // performance.now() when the intro began
 let fadeOutStart = -1; // performance.now() when the fade from black into the hub began
 
@@ -94,6 +97,7 @@ const MATCHED_IMGS = Object.fromEntries(['candle', 'dagger', 'guard', 'omen', 's
   2: loadImage(`cards/ba_card_${k}2.png`),
   3: loadImage(`cards/ba_card_${k}3.png`),
 }]));
+const CUT_THROAT_IMGS = [1, 2, 3].map(n => loadImage(`screens/cut_throat0${n}.png`));
 const SLOT_IMG = loadImage('cards/ba_card_slot.png');
 // Roster art is 1872x1216; it is drawn at the shared MAIN_W x MAIN_H frame, so these coordinates are in that space.
 const ROSTER_IMG = loadImage('screens/roster_screen.png');
@@ -260,6 +264,7 @@ draw();
 // Intro: the title fades to black, then coins appear one at a time in the center.
 function startIntro() {
   coins = 0;
+  roster = [];
   introStart = performance.now();
   screen = 'intro';
 }
@@ -425,6 +430,21 @@ function spendMove() {
 }
 
 function handleSectionDown(p) {
+  if (openSection.name === 'Roster') {
+    for (const r of rosterHits) {
+      if (!hit(r, p)) continue;
+      if (r.lead) {
+        const e = roster[r.row];
+        e.slots = e.slots % 3 + 1;
+        e.equipped.clear();
+        return;
+      }
+      const eq = roster[r.row].equipped;
+      if (eq.has(r.col)) eq.delete(r.col);
+      else if (eq.size < roster[r.row].slots) eq.add(r.col);
+      return;
+    }
+  }
   if (openSection.name !== 'Recruit') {
     if (hit(BACK, p)) { backPressed = true; screen = 'main'; }
     return;
@@ -440,7 +460,7 @@ function handleSectionDown(p) {
   if (hit(BACK, p)) { backPressed = true; screen = 'main'; }
   else if (hit(DECK_RECT, p)) recruit.deckOpen = true;
   else if (hit(PLUS_BTN, p)) { plusPressed = true; recruit.movesLeft = recruit.movesMax; recruit.hands++; }
-  else if (hit(RECRUIT_BTN, p)) { recruitBtnPressed = true; addToRoster(); }
+  else if (hit(RECRUIT_BTN, p)) { recruitBtnPressed = true; console.log('recruit'); }
   else {
     const mi = MOVE_BUTTONS.findIndex(b => hit(b, p));
     if (mi !== -1) {
@@ -453,32 +473,6 @@ function handleSectionDown(p) {
       else recruit.selected.add(slot);
     }
   }
-}
-
-// Copies the current hand into the next empty roster row. Full roster: nothing happens.
-function addToRoster() {
-  if (roster.length >= ROSTER_SLOT_COUNT) return;
-  roster.push(recruit.hand.map(card => ({ ...card })));
-}
-
-function cardImage(card) {
-  const stage = card.mult >= 3 ? 3 : card.mult >= 2 ? 2 : 0;
-  return stage && MATCHED_IMGS[card.name] ? MATCHED_IMGS[card.name][stage] : CARD_IMGS[card.name];
-}
-
-function drawRoster() {
-  drawArt(ROSTER_IMG, MAIN_W, MAIN_H);
-  roster.forEach((hand, i) => {
-    if (CUT_THROAT_IMG.complete) ctx.drawImage(CUT_THROAT_IMG, offsetX + ROSTER_BACK.x * scale, offsetY + ROSTER_BACK_Y[i] * scale, ROSTER_BACK.w * scale, ROSTER_BACK.h * scale);
-    hand.forEach((card, j) => {
-      const img = cardImage(card);
-      if (!img.complete) return;
-      const x = ROSTER_BAR.x + 12 + j * (ROSTER_CARD.w + 10);
-      const y = ROSTER_BAR_Y[i] + (ROSTER_BAR.h - ROSTER_CARD.h) / 2;
-      ctx.drawImage(img, offsetX + x * scale, offsetY + y * scale, ROSTER_CARD.w * scale, ROSTER_CARD.h * scale);
-    });
-  });
-  drawBackButton();
 }
 
 function drawPlaceholder() {
@@ -531,8 +525,7 @@ function drawRecruit() {
     ctx.drawImage(SLOT_IMG, offsetX + (s.x + s.w * inset) * scale, offsetY + (s.y + s.h * inset) * scale, s.w * 0.8 * scale, s.h * 0.8 * scale);
     if (card && CARD_IMGS[card.name].complete) {
         const w = s.w * scale, h = s.h * scale;
-        const stage = card.mult >= 3 ? 3 : card.mult >= 2 ? 2 : 0;
-        const img = stage && MATCHED_IMGS[card.name] ? MATCHED_IMGS[card.name][stage] : CARD_IMGS[card.name];
+        const img = cardImage(card);
         ctx.save();
         ctx.translate(offsetX + (s.x + s.w / 2) * scale, offsetY + (s.y + s.h / 2) * scale);
         ctx.rotate(card.angle);
