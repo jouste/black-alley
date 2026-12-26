@@ -473,7 +473,7 @@ function cardImage(card) {
 // Adds the current hand to the roster as a new row. An empty hand adds nothing.
 function recruitHand() {
   if (recruit.hand.length === 0) return;
-  roster.push({ cards: recruit.hand.map(c => ({ name: c.name, mult: c.mult })), equipped: new Set(), slots: 2 });
+  roster.push({ cards: recruit.hand.map(c => ({ name: c.name, mult: c.mult })), equipped: new Set(), slots: 1 });
 }
 
 // Roster screen: one row per recruit, led by the cut throat card followed by that recruit's hand.
