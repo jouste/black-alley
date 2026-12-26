@@ -27,6 +27,7 @@ const COIN_HUD_SCALE = 0.6; // coin art size inside the strip
 let coins = 0;
 // Recruited hands shown on the Roster screen, one row each. A row's cards are copies of the hand when recruit was pressed.
 let roster = [];
+let rosterHits = [];
 let introStart = 0;    // performance.now() when the intro began
 let fadeOutStart = -1; // performance.now() when the fade from black into the hub began
 
@@ -419,6 +420,15 @@ function spendMove() {
 }
 
 function handleSectionDown(p) {
+  if (openSection.name === 'Roster') {
+    for (const r of rosterHits) {
+      if (!hit(r, p)) continue;
+      const eq = roster[r.row].equipped;
+      if (eq.has(r.col)) eq.delete(r.col);
+      else if (eq.size < 2) eq.add(r.col);
+      return;
+    }
+  }
   if (openSection.name !== 'Recruit') {
     if (hit(BACK, p)) { backPressed = true; screen = 'main'; }
     return;
@@ -457,7 +467,7 @@ function cardImage(card) {
 // Adds the current hand to the roster as a new row. An empty hand adds nothing.
 function recruitHand() {
   if (recruit.hand.length === 0) return;
-  roster.push(recruit.hand.map(c => ({ name: c.name, mult: c.mult })));
+  roster.push({ cards: recruit.hand.map(c => ({ name: c.name, mult: c.mult })), equipped: new Set() });
 }
 
 // Roster screen: one row per recruit, led by the cut throat card followed by that recruit's hand.
@@ -468,11 +478,23 @@ function drawRoster() {
   artText('Roster', MAIN_W / 2, 45, 50, '#ddd');
   const top = 100, gap = 10;
   const ch = Math.min(150, (MAIN_H - top - 20) / Math.max(1, roster.length) - gap), cw = ch * 164 / 230;
-  roster.forEach((cards, r) => {
+  rosterHits = [];
+  roster.forEach((entry, r) => {
     const y = top + r * (ch + gap);
-    [{ img: RECRUIT_CARD_IMG }, ...cards.map(c => ({ img: cardImage(c) }))].forEach((c, i) => {
-      if (c.img.complete) ctx.drawImage(c.img, offsetX + (60 + i * (cw + gap)) * scale, offsetY + y * scale, cw * scale, ch * scale);
+    entry.cards.forEach((c, i) => {
+      const x = 60 + (i + 1) * (cw + gap);
+      rosterHits.push({ x, y, w: cw, h: ch, row: r, col: i });
+      const img = cardImage(c);
+      if (img.complete) ctx.drawImage(img, offsetX + x * scale, offsetY + y * scale, cw * scale, ch * scale);
+      if (entry.equipped.has(i)) {
+        ctx.fillStyle = 'rgba(255,215,90,0.25)';
+        ctx.fillRect(offsetX + x * scale, offsetY + y * scale, cw * scale, ch * scale);
+        ctx.strokeStyle = '#ffd75a';
+        ctx.lineWidth = 4 * scale;
+        ctx.strokeRect(offsetX + x * scale, offsetY + y * scale, cw * scale, ch * scale);
+      }
     });
+    if (RECRUIT_CARD_IMG.complete) ctx.drawImage(RECRUIT_CARD_IMG, offsetX + 60 * scale, offsetY + y * scale, cw * scale, ch * scale);
   });
   drawBackButton();
 }
