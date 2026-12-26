@@ -109,6 +109,25 @@ const ROSTER_CARD = { w: 121, h: 170 };
 // Clear empties every roster row. Same style as the Recruit button.
 const ROSTER_CLEAR_BTN = { x: 912, y: 660, w: 140, h: 38 };
 let rosterClearHover = false, rosterClearPressed = false;
+// Scheme art is 1872x1216, drawn at the shared MAIN_W x MAIN_H frame. Slots are the card-shaped openings on the map.
+// Rostered cut throats not installed yet are listed at the top left; each one shows its equipped cards beside it.
+const SCHEME_IMG = loadImage('screens/scheme-screen.png');
+const SCHEME_SLOTS = [
+  { x: 363, y: 485, w: 82, h: 124 },
+  { x: 485, y: 374, w: 82, h: 124 },
+  { x: 646, y: 276, w: 82, h: 124 },
+  { x: 740, y: 275, w: 82, h: 124 },
+  { x: 836, y: 163, w: 82, h: 124 },
+  { x: 695, y: 442, w: 91, h: 136 },
+];
+const SCHEME_FIG = { x: 30, w: 73, h: 112 };
+const SCHEME_FIG_Y = [19, 136, 253];
+const SCHEME_CARD = { x: 115, w: 77, h: 108, pitch: 84 };
+// scheme[i] holds the roster entry installed in SCHEME_SLOTS[i], or null.
+const scheme = Array(SCHEME_SLOTS.length).fill(null);
+let schemeHits = [];    // top-left figures, rebuilt each frame in drawScheme()
+let schemeDrag = null;  // { entry, x, y } while a figure is dragged, in art coordinates
+let schemeHover = -1;   // installed slot under the pointer
 
 // Placeholder recruit state. Rules for moves and dealing are not defined yet.
 const recruit = {
@@ -151,7 +170,9 @@ function toArt(e) {
 function hit(r, p) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
 function hubIndexAt(p) { return sections.findIndex(s => hit(s, p)); }
 function sectionTargets() {
-  if (openSection.name !== 'Recruit') return openSection.name === 'Roster' ? [BACK, ROSTER_CLEAR_BTN, ...rosterHits] : [BACK];
+  if (openSection.name === 'Roster') return [BACK, ROSTER_CLEAR_BTN, ...rosterHits];
+  if (openSection.name === 'Scheme') return [BACK, ...schemeHits, ...SCHEME_SLOTS.filter((_, i) => scheme[i])];
+  if (openSection.name !== 'Recruit') return [BACK];
   if (recruit.deckOpen || recruit.scoreOpen) return [DECK_CLOSE];
   const coinCost = recruit.coinCostUsed || coins === 0 ? [] : [COIN_COST_BTN];
   return [BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, RECRUIT_BTN, ...coinCost, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
@@ -171,9 +192,11 @@ canvas.addEventListener('pointermove', e => {
   recruitBtnHover = screen === 'section' && openSection.name === 'Recruit' && hit(RECRUIT_BTN, p);
   backHover = screen === 'section' && hit(BACK, p);
   rosterClearHover = screen === 'section' && openSection.name === 'Roster' && hit(ROSTER_CLEAR_BTN, p);
+  if (schemeDrag) { schemeDrag.x = p.x; schemeDrag.y = p.y; }
+  schemeHover = screen === 'section' && openSection.name === 'Scheme' ? scheme.findIndex((e, i) => e && hit(SCHEME_SLOTS[i], p)) : -1;
   canvas.style.cursor = isClickable(p) ? 'pointer' : 'default';
 });
-canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; recruitBtnHover = false; recruitBtnPressed = false; rosterClearHover = false; rosterClearPressed = false; backHover = false; backPressed = false; });
+canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; recruitBtnHover = false; recruitBtnPressed = false; rosterClearHover = false; rosterClearPressed = false; backHover = false; backPressed = false; schemeDrag = null; schemeHover = -1; });
 canvas.addEventListener('pointerdown', e => {
   const p = toArt(e);
   if (screen === 'intro') return;
@@ -197,6 +220,12 @@ canvas.addEventListener('pointerup', e => {
   recruitBtnPressed = false;
   rosterClearPressed = false;
   backPressed = false;
+  if (schemeDrag) {
+    // Dropped on an empty slot installs the figure; anywhere else it returns to the top-left list.
+    const i = SCHEME_SLOTS.findIndex((s, k) => !scheme[k] && hit(s, p));
+    if (i !== -1) scheme[i] = schemeDrag.entry;
+    schemeDrag = null;
+  }
 });
 
 function drawArt(img, w, h) {
@@ -246,6 +275,8 @@ function draw() {
       drawRecruit();
     } else if (openSection.name === 'Roster') {
       drawRoster();
+    } else if (openSection.name === 'Scheme') {
+      drawScheme();
     } else {
       drawPlaceholder();
     }
@@ -267,6 +298,7 @@ draw();
 function startIntro() {
   coins = 0;
   roster = [];
+  scheme.fill(null);
   introStart = performance.now();
   screen = 'intro';
 }
@@ -432,7 +464,16 @@ function spendMove() {
 }
 
 function handleSectionDown(p) {
-  if (openSection.name === 'Roster' && hit(ROSTER_CLEAR_BTN, p)) { rosterClearPressed = true; roster.length = 0; return; }
+  if (openSection.name === 'Roster' && hit(ROSTER_CLEAR_BTN, p)) { rosterClearPressed = true; roster.length = 0; scheme.fill(null); return; }
+  if (openSection.name === 'Scheme') {
+    if (hit(BACK, p)) { backPressed = true; screen = 'main'; return; }
+    const fig = schemeHits.find(r => hit(r, p));
+    if (fig) { schemeDrag = { entry: fig.entry, x: p.x, y: p.y }; return; }
+    // Pressing an installed figure lifts it off the map so it can be moved.
+    const i = scheme.findIndex((e, k) => e && hit(SCHEME_SLOTS[k], p));
+    if (i !== -1) { schemeDrag = { entry: scheme[i], x: p.x, y: p.y }; scheme[i] = null; }
+    return;
+  }
   if (openSection.name === 'Roster' && !hit(BACK, p)) {
     for (const r of rosterHits) {
       if (!hit(r, p)) continue;
@@ -519,6 +560,56 @@ function drawRoster() {
   if (rosterClearPressed) shade(ROSTER_CLEAR_BTN, 'rgba(0,0,0,0.55)');
   else if (rosterClearHover) shade(ROSTER_CLEAR_BTN, 'rgba(255,255,255,0.2)');
   artText('clear', ROSTER_CLEAR_BTN.x + ROSTER_CLEAR_BTN.w / 2, ROSTER_CLEAR_BTN.y + ROSTER_CLEAR_BTN.h / 2, 22, INK);
+}
+
+function drawSchemeFigure(e, r) {
+  const img = CUT_THROAT_IMGS[e.figure];
+  if (img.complete) ctx.drawImage(img, offsetX + r.x * scale, offsetY + r.y * scale, r.w * scale, r.h * scale);
+}
+
+// Hovering an installed figure shows the cards it has equipped in a panel above (or below) its slot.
+function drawSchemePopup(i) {
+  const e = scheme[i], s = SCHEME_SLOTS[i];
+  const cards = [...e.equipped].sort((a, b) => a - b);
+  const pad = 8, { pitch, w: cw, h: ch } = SCHEME_CARD;
+  const w = cards.length ? cards.length * pitch - (pitch - cw) + pad * 2 : 130;
+  const h = cards.length ? ch + pad * 2 : 40;
+  const x = Math.min(Math.max(s.x + s.w / 2 - w / 2, 4), MAIN_W - w - 4);
+  let y = s.y - h - 6;
+  if (y < 4) y = s.y + s.h + 6;
+  shade({ x, y, w, h }, '#1b2b28');
+  if (!cards.length) { artText('no cards', x + w / 2, y + h / 2, 16, '#ddd'); return; }
+  cards.forEach((j, n) => {
+    const img = cardImage(e.hand[j]);
+    if (img.complete) ctx.drawImage(img, offsetX + (x + pad + n * pitch) * scale, offsetY + (y + pad) * scale, cw * scale, ch * scale);
+  });
+}
+
+// Top-left shows rostered cut throats that are not installed yet, with their equipped cards to the right.
+// Installed figures are drawn in their slots; the dragged figure follows the pointer.
+function drawScheme() {
+  drawArt(SCHEME_IMG, MAIN_W, MAIN_H);
+  const dragging = schemeDrag ? schemeDrag.entry : null;
+  schemeHits = [];
+  roster.filter(e => e !== dragging && !scheme.includes(e)).slice(0, SCHEME_FIG_Y.length).forEach((e, k) => {
+    const r = { x: SCHEME_FIG.x, y: SCHEME_FIG_Y[k], w: SCHEME_FIG.w, h: SCHEME_FIG.h, entry: e };
+    drawSchemeFigure(e, r);
+    schemeHits.push(r);
+    [...e.equipped].sort((a, b) => a - b).forEach((j, n) => {
+      const img = cardImage(e.hand[j]);
+      const x = SCHEME_CARD.x + n * SCHEME_CARD.pitch, y = r.y + 2;
+      if (img.complete) ctx.drawImage(img, offsetX + x * scale, offsetY + y * scale, SCHEME_CARD.w * scale, SCHEME_CARD.h * scale);
+    });
+  });
+  scheme.forEach((e, i) => { if (e) drawSchemeFigure(e, SCHEME_SLOTS[i]); });
+  if (schemeDrag) {
+    const target = SCHEME_SLOTS.findIndex((s, k) => !scheme[k] && hit(s, schemeDrag));
+    if (target !== -1) shade(SCHEME_SLOTS[target], 'rgba(224,192,96,0.35)');
+    drawSchemeFigure(schemeDrag.entry, { x: schemeDrag.x - SCHEME_FIG.w / 2, y: schemeDrag.y - SCHEME_FIG.h / 2, w: SCHEME_FIG.w, h: SCHEME_FIG.h });
+  } else if (schemeHover !== -1 && scheme[schemeHover]) {
+    drawSchemePopup(schemeHover);
+  }
+  drawBackButton();
 }
 
 function drawPlaceholder() {
