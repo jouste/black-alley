@@ -25,6 +25,8 @@ const INTRO_END_MS = INTRO_FADE_MS + START_COINS * INTRO_COIN_MS + INTRO_HOLD_MS
 const HUD_H = 75;
 const COIN_HUD_SCALE = 0.6; // coin art size inside the strip
 let coins = 0;
+// Recruited hands shown on the Roster screen, one row each. A row's cards are copies of the hand when recruit was pressed.
+let roster = [];
 let introStart = 0;    // performance.now() when the intro began
 let fadeOutStart = -1; // performance.now() when the fade from black into the hub began
 
@@ -94,6 +96,7 @@ const MATCHED_IMGS = Object.fromEntries(['candle', 'dagger', 'guard', 'omen', 's
   2: loadImage(`cards/ba_card_${k}2.png`),
   3: loadImage(`cards/ba_card_${k}3.png`),
 }]));
+const RECRUIT_CARD_IMG = loadImage('screens/cut_throat02.png');
 const SLOT_IMG = loadImage('cards/ba_card_slot.png');
 
 // Placeholder recruit state. Rules for moves and dealing are not defined yet.
@@ -228,6 +231,8 @@ function draw() {
       });
     } else if (openSection.name === 'Recruit') {
       drawRecruit();
+    } else if (openSection.name === 'Roster') {
+      drawRoster();
     } else {
       drawPlaceholder();
     }
@@ -248,6 +253,7 @@ draw();
 // Intro: the title fades to black, then coins appear one at a time in the center.
 function startIntro() {
   coins = 0;
+  roster = [];
   introStart = performance.now();
   screen = 'intro';
 }
@@ -428,7 +434,7 @@ function handleSectionDown(p) {
   if (hit(BACK, p)) { backPressed = true; screen = 'main'; }
   else if (hit(DECK_RECT, p)) recruit.deckOpen = true;
   else if (hit(PLUS_BTN, p)) { plusPressed = true; recruit.movesLeft = recruit.movesMax; recruit.hands++; }
-  else if (hit(RECRUIT_BTN, p)) { recruitBtnPressed = true; console.log('recruit'); }
+  else if (hit(RECRUIT_BTN, p)) { recruitBtnPressed = true; recruitHand(); }
   else {
     const mi = MOVE_BUTTONS.findIndex(b => hit(b, p));
     if (mi !== -1) {
@@ -441,6 +447,34 @@ function handleSectionDown(p) {
       else recruit.selected.add(slot);
     }
   }
+}
+
+function cardImage(card) {
+  const stage = card.mult >= 3 ? 3 : card.mult >= 2 ? 2 : 0;
+  return stage && MATCHED_IMGS[card.name] ? MATCHED_IMGS[card.name][stage] : CARD_IMGS[card.name];
+}
+
+// Adds the current hand to the roster as a new row. An empty hand adds nothing.
+function recruitHand() {
+  if (recruit.hand.length === 0) return;
+  roster.push(recruit.hand.map(c => ({ name: c.name, mult: c.mult })));
+}
+
+// Roster screen: one row per recruit, led by the cut throat card followed by that recruit's hand.
+// Card size shrinks as rows are added so they all fit below the back button.
+function drawRoster() {
+  ctx.fillStyle = '#1b2b28';
+  ctx.fillRect(offsetX, offsetY, MAIN_W * scale, MAIN_H * scale);
+  artText('Roster', MAIN_W / 2, 45, 50, '#ddd');
+  const top = 100, gap = 10;
+  const ch = Math.min(150, (MAIN_H - top - 20) / Math.max(1, roster.length) - gap), cw = ch * 164 / 230;
+  roster.forEach((cards, r) => {
+    const y = top + r * (ch + gap);
+    [{ img: RECRUIT_CARD_IMG }, ...cards.map(c => ({ img: cardImage(c) }))].forEach((c, i) => {
+      if (c.img.complete) ctx.drawImage(c.img, offsetX + (60 + i * (cw + gap)) * scale, offsetY + y * scale, cw * scale, ch * scale);
+    });
+  });
+  drawBackButton();
 }
 
 function drawPlaceholder() {
@@ -493,8 +527,7 @@ function drawRecruit() {
     ctx.drawImage(SLOT_IMG, offsetX + (s.x + s.w * inset) * scale, offsetY + (s.y + s.h * inset) * scale, s.w * 0.8 * scale, s.h * 0.8 * scale);
     if (card && CARD_IMGS[card.name].complete) {
         const w = s.w * scale, h = s.h * scale;
-        const stage = card.mult >= 3 ? 3 : card.mult >= 2 ? 2 : 0;
-        const img = stage && MATCHED_IMGS[card.name] ? MATCHED_IMGS[card.name][stage] : CARD_IMGS[card.name];
+        const img = cardImage(card);
         ctx.save();
         ctx.translate(offsetX + (s.x + s.w / 2) * scale, offsetY + (s.y + s.h / 2) * scale);
         ctx.rotate(card.angle);
