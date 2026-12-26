@@ -69,7 +69,9 @@ const MOVE_BUTTONS = [
   { name: 'match', x: 652, y: 195, w: 148, h: 62 },
   { name: 'score', x: 822, y: 195, w: 146, h: 62 },
 ];
-const HAND_AREA = { x: 184, y: 424, w: 668, h: 232 };
+// Recruit button in the bottom-right strip below the hand slots. Behavior is not defined yet (placeholder).
+const RECRUIT_BTN = { x: 912, y: 660, w: 140, h: 38 };
+let recruitBtnHover = false, recruitBtnPressed = false; = { x: 184, y: 424, w: 668, h: 232 };
 const HAND_MAX = 6, COIN_DEAL = 4;
 // Coin cost button: spends one coin to deal COIN_DEAL cards. Locked until the Recruit screen is re-entered.
 const COIN_COST_BTN = { x: 31, y: 365, w: 40, h: 40 };
@@ -137,7 +139,7 @@ function sectionTargets() {
   if (openSection.name !== 'Recruit') return [BACK];
   if (recruit.deckOpen || recruit.scoreOpen) return [DECK_CLOSE];
   const coinCost = recruit.coinCostUsed || coins === 0 ? [] : [COIN_COST_BTN];
-  return [BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, ...coinCost, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
+  return [BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, RECRUIT_BTN, ...coinCost, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
 }
 function isClickable(p) {
   if (screen === 'intro') return false;
@@ -151,10 +153,11 @@ canvas.addEventListener('pointermove', e => {
   hover = screen === 'main' ? hubIndexAt(p) : -1;
   plusHover = screen === 'section' && openSection.name === 'Recruit' && hit(PLUS_BTN, p);
   moveHover = screen === 'section' && openSection.name === 'Recruit' ? MOVE_BUTTONS.findIndex(b => hit(b, p)) : -1;
+  recruitBtnHover = screen === 'section' && openSection.name === 'Recruit' && hit(RECRUIT_BTN, p);
   backHover = screen === 'section' && hit(BACK, p);
   canvas.style.cursor = isClickable(p) ? 'pointer' : 'default';
 });
-canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; backHover = false; backPressed = false; });
+canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; recruitBtnHover = false; recruitBtnPressed = false; backHover = false; backPressed = false; });
 canvas.addEventListener('pointerdown', e => {
   const p = toArt(e);
   if (screen === 'intro') return;
@@ -175,6 +178,7 @@ canvas.addEventListener('pointerup', e => {
   pressed = -1;
   plusPressed = false;
   movePressed = -1;
+  recruitBtnPressed = false;
   backPressed = false;
 });
 
@@ -423,6 +427,7 @@ function handleSectionDown(p) {
   if (hit(BACK, p)) { backPressed = true; screen = 'main'; }
   else if (hit(DECK_RECT, p)) recruit.deckOpen = true;
   else if (hit(PLUS_BTN, p)) { plusPressed = true; recruit.movesLeft = recruit.movesMax; recruit.hands++; }
+  else if (hit(RECRUIT_BTN, p)) { recruitBtnPressed = true; console.log('recruit'); }
   else {
     const mi = MOVE_BUTTONS.findIndex(b => hit(b, p));
     if (mi !== -1) {
@@ -471,6 +476,10 @@ function drawRecruit() {
     else if (i === moveHover) shade(b, 'rgba(255,255,255,0.2)');
     artText(b.name, b.x + b.w / 2, b.y + b.h / 2, 30, INK); // temporary label
   });
+  if (MOVE_IMG.complete) ctx.drawImage(MOVE_IMG, offsetX + RECRUIT_BTN.x * scale, offsetY + RECRUIT_BTN.y * scale, RECRUIT_BTN.w * scale, RECRUIT_BTN.h * scale);
+  if (recruitBtnPressed) shade(RECRUIT_BTN, 'rgba(0,0,0,0.55)');
+  else if (recruitBtnHover) shade(RECRUIT_BTN, 'rgba(255,255,255,0.2)');
+  artText('recruit', RECRUIT_BTN.x + RECRUIT_BTN.w / 2, RECRUIT_BTN.y + RECRUIT_BTN.h / 2, 22, INK); // temporary label
   for (let i = 0; i < recruit.movesMax; i++) {
     const img = i < recruit.movesLeft ? MOVE_ON_IMG : MOVE_OFF_IMG;
     if (img.complete) ctx.drawImage(img, offsetX + (812 + i * 67 - 32.5) * scale, offsetY + (70 - 33.5) * scale, 65 * scale, 67 * scale);
