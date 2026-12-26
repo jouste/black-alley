@@ -101,14 +101,14 @@ const CUT_THROAT_IMGS = [1, 2, 3].map(n => loadImage(`screens/cut_throat0${n}.pn
 const SLOT_IMG = loadImage('cards/ba_card_slot.png');
 // Roster art is 1872x1216; it is drawn at the shared MAIN_W x MAIN_H frame, so these coordinates are in that space.
 const ROSTER_IMG = loadImage('screens/roster_screen.png');
-const CUT_THROAT_IMG = loadImage('screens/cut_throat02.png');
 const ROSTER_SLOT_COUNT = 3;
 const ROSTER_BACK_Y = [46, 255, 465], ROSTER_BAR_Y = [45, 261, 476];
 const ROSTER_BACK = { x: 46, w: 128, h: 191 };
 const ROSTER_BAR = { x: 178, w: 815, h: 184 };
 const ROSTER_CARD = { w: 121, h: 170 };
-// Each entry is the hand copied when Recruit was pressed.
-const roster = [];
+// Clear empties every roster row. Same style as the Recruit button.
+const ROSTER_CLEAR_BTN = { x: 912, y: 660, w: 140, h: 38 };
+let rosterClearHover = false, rosterClearPressed = false;
 
 // Placeholder recruit state. Rules for moves and dealing are not defined yet.
 const recruit = {
@@ -151,7 +151,7 @@ function toArt(e) {
 function hit(r, p) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
 function hubIndexAt(p) { return sections.findIndex(s => hit(s, p)); }
 function sectionTargets() {
-  if (openSection.name !== 'Recruit') return [BACK];
+  if (openSection.name !== 'Recruit') return openSection.name === 'Roster' ? [BACK, ROSTER_CLEAR_BTN, ...rosterHits] : [BACK];
   if (recruit.deckOpen || recruit.scoreOpen) return [DECK_CLOSE];
   const coinCost = recruit.coinCostUsed || coins === 0 ? [] : [COIN_COST_BTN];
   return [BACK, DECK_RECT, PLUS_BTN, ...MOVE_BUTTONS, RECRUIT_BTN, ...coinCost, ...recruit.hand.map((_, i) => HAND_SLOTS[i])];
@@ -170,9 +170,10 @@ canvas.addEventListener('pointermove', e => {
   moveHover = screen === 'section' && openSection.name === 'Recruit' ? MOVE_BUTTONS.findIndex(b => hit(b, p)) : -1;
   recruitBtnHover = screen === 'section' && openSection.name === 'Recruit' && hit(RECRUIT_BTN, p);
   backHover = screen === 'section' && hit(BACK, p);
+  rosterClearHover = screen === 'section' && openSection.name === 'Roster' && hit(ROSTER_CLEAR_BTN, p);
   canvas.style.cursor = isClickable(p) ? 'pointer' : 'default';
 });
-canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; recruitBtnHover = false; recruitBtnPressed = false; backHover = false; backPressed = false; });
+canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; recruitBtnHover = false; recruitBtnPressed = false; rosterClearHover = false; rosterClearPressed = false; backHover = false; backPressed = false; });
 canvas.addEventListener('pointerdown', e => {
   const p = toArt(e);
   if (screen === 'intro') return;
@@ -194,6 +195,7 @@ canvas.addEventListener('pointerup', e => {
   plusPressed = false;
   movePressed = -1;
   recruitBtnPressed = false;
+  rosterClearPressed = false;
   backPressed = false;
 });
 
@@ -430,13 +432,15 @@ function spendMove() {
 }
 
 function handleSectionDown(p) {
-  if (openSection.name === 'Roster') {
+  if (openSection.name === 'Roster' && hit(ROSTER_CLEAR_BTN, p)) { rosterClearPressed = true; roster.length = 0; return; }
+  if (openSection.name === 'Roster' && !hit(BACK, p)) {
     for (const r of rosterHits) {
       if (!hit(r, p)) continue;
       if (r.lead) {
         const e = roster[r.row];
-        e.slots = e.slots % 3 + 1;
-        e.equipped.clear();
+        e.figure = (e.figure + 1) % CUT_THROAT_IMGS.length;
+        e.slots = e.figure + 1;
+        for (const j of e.equipped) if (j >= e.slots) e.equipped.delete(j);
         return;
       }
       const eq = roster[r.row].equipped;
@@ -460,7 +464,7 @@ function handleSectionDown(p) {
   if (hit(BACK, p)) { backPressed = true; screen = 'main'; }
   else if (hit(DECK_RECT, p)) recruit.deckOpen = true;
   else if (hit(PLUS_BTN, p)) { plusPressed = true; recruit.movesLeft = recruit.movesMax; recruit.hands++; }
-  else if (hit(RECRUIT_BTN, p)) { recruitBtnPressed = true; console.log('recruit'); }
+  else if (hit(RECRUIT_BTN, p)) { recruitBtnPressed = true; addToRoster(); }
   else {
     const mi = MOVE_BUTTONS.findIndex(b => hit(b, p));
     if (mi !== -1) {
@@ -473,6 +477,48 @@ function handleSectionDown(p) {
       else recruit.selected.add(slot);
     }
   }
+}
+
+// Recruit press: adds a roster row holding a copy of the hand. A full roster ignores the press.
+// The figure starts as cut_throat02 (index 1), so the row starts with 2 slots.
+function addToRoster() {
+  if (roster.length >= ROSTER_SLOT_COUNT) return;
+  roster.push({ figure: 1, hand: recruit.hand.map(card => ({ ...card })), slots: 2, equipped: new Set() });
+}
+
+function cardImage(card) {
+  const stage = card.mult >= 3 ? 3 : card.mult >= 2 ? 2 : 0;
+  return stage && MATCHED_IMGS[card.name] ? MATCHED_IMGS[card.name][stage] : CARD_IMGS[card.name];
+}
+
+// Draws each roster row and rebuilds rosterHits (art coordinates). Clicking a figure cycles cut_throat01-03 and sets
+// its slot count to match; hand cards toggle equipped up to that count.
+function drawRoster() {
+  drawArt(ROSTER_IMG, MAIN_W, MAIN_H);
+  rosterHits = [];
+  roster.forEach((e, i) => {
+    const lead = { x: ROSTER_BACK.x, y: ROSTER_BACK_Y[i], w: ROSTER_BACK.w, h: ROSTER_BACK.h, row: i, lead: true };
+    const figure = CUT_THROAT_IMGS[e.figure];
+    if (figure.complete) ctx.drawImage(figure, offsetX + lead.x * scale, offsetY + lead.y * scale, lead.w * scale, lead.h * scale);
+    artText(String(e.slots), lead.x + lead.w / 2, lead.y + lead.h - 14, 22, '#ddd');
+    rosterHits.push(lead);
+    e.hand.forEach((card, j) => {
+      const r = { x: ROSTER_BAR.x + 12 + j * (ROSTER_CARD.w + 10), y: ROSTER_BAR_Y[i] + (ROSTER_BAR.h - ROSTER_CARD.h) / 2, w: ROSTER_CARD.w, h: ROSTER_CARD.h, row: i, col: j, lead: false };
+      const img = cardImage(card);
+      if (img.complete) ctx.drawImage(img, offsetX + r.x * scale, offsetY + r.y * scale, r.w * scale, r.h * scale);
+      if (e.equipped.has(j)) {
+        ctx.strokeStyle = '#e0c060';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(offsetX + r.x * scale, offsetY + r.y * scale, r.w * scale, r.h * scale);
+      }
+      rosterHits.push(r);
+    });
+  });
+  drawBackButton();
+  if (MOVE_IMG.complete) ctx.drawImage(MOVE_IMG, offsetX + ROSTER_CLEAR_BTN.x * scale, offsetY + ROSTER_CLEAR_BTN.y * scale, ROSTER_CLEAR_BTN.w * scale, ROSTER_CLEAR_BTN.h * scale);
+  if (rosterClearPressed) shade(ROSTER_CLEAR_BTN, 'rgba(0,0,0,0.55)');
+  else if (rosterClearHover) shade(ROSTER_CLEAR_BTN, 'rgba(255,255,255,0.2)');
+  artText('clear', ROSTER_CLEAR_BTN.x + ROSTER_CLEAR_BTN.w / 2, ROSTER_CLEAR_BTN.y + ROSTER_CLEAR_BTN.h / 2, 22, INK);
 }
 
 function drawPlaceholder() {
