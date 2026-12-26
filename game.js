@@ -97,7 +97,7 @@ const MATCHED_IMGS = Object.fromEntries(['candle', 'dagger', 'guard', 'omen', 's
   2: loadImage(`cards/ba_card_${k}2.png`),
   3: loadImage(`cards/ba_card_${k}3.png`),
 }]));
-const RECRUIT_CARD_IMG = loadImage('screens/cut_throat02.png');
+const CUT_THROAT_IMGS = [1, 2, 3].map(n => loadImage(`screens/cut_throat0${n}.png`));
 const SLOT_IMG = loadImage('cards/ba_card_slot.png');
 
 // Placeholder recruit state. Rules for moves and dealing are not defined yet.
@@ -423,9 +423,15 @@ function handleSectionDown(p) {
   if (openSection.name === 'Roster') {
     for (const r of rosterHits) {
       if (!hit(r, p)) continue;
+      if (r.lead) {
+        const e = roster[r.row];
+        e.slots = e.slots % 3 + 1;
+        e.equipped.clear();
+        return;
+      }
       const eq = roster[r.row].equipped;
       if (eq.has(r.col)) eq.delete(r.col);
-      else if (eq.size < 2) eq.add(r.col);
+      else if (eq.size < roster[r.row].slots) eq.add(r.col);
       return;
     }
   }
@@ -467,7 +473,7 @@ function cardImage(card) {
 // Adds the current hand to the roster as a new row. An empty hand adds nothing.
 function recruitHand() {
   if (recruit.hand.length === 0) return;
-  roster.push({ cards: recruit.hand.map(c => ({ name: c.name, mult: c.mult })), equipped: new Set() });
+  roster.push({ cards: recruit.hand.map(c => ({ name: c.name, mult: c.mult })), equipped: new Set(), slots: 2 });
 }
 
 // Roster screen: one row per recruit, led by the cut throat card followed by that recruit's hand.
@@ -494,7 +500,9 @@ function drawRoster() {
         ctx.strokeRect(offsetX + x * scale, offsetY + y * scale, cw * scale, ch * scale);
       }
     });
-    if (RECRUIT_CARD_IMG.complete) ctx.drawImage(RECRUIT_CARD_IMG, offsetX + 60 * scale, offsetY + y * scale, cw * scale, ch * scale);
+    rosterHits.push({ x: 60, y, w: cw, h: ch, row: r, lead: true });
+    const lead = CUT_THROAT_IMGS[entry.slots - 1];
+    if (lead.complete) ctx.drawImage(lead, offsetX + 60 * scale, offsetY + y * scale, cw * scale, ch * scale);
   });
   drawBackButton();
 }
