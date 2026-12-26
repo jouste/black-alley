@@ -25,6 +25,8 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 | `screens/coin_art.png` | Coin counter art (199x94): a coin and the "Coin:" label. Drawn at the top-right of the black HUD strip on hub and section screens. |
 | `screens/button-plus.png` | Plus button art (72x71) for refilling moves on the Recruit screen. |
 | `screens/main-screen.png` | Main hub art (1091x706) with four panels: Recruit, Roster, Scheme, Stalk. |
+| `screens/roster_screen.png` | Roster screen art (1872x1216), drawn stretched to the 1091x706 frame. Three card-back frames on the left and green hand bars on the right. |
+| `screens/cut_throat02.png` | Figure (164x230) drawn over a roster card back once a recruit is added. |
 | `screens/recruit-screen01.png` | Recruit screen art (1091x706). Name, hands, moves, and hand-slot text are painted over at runtime. |
 | `README.md` | Short description and local run command. |
 | `.github/workflows/pages.yml` | GitHub Pages deploy workflow. |
@@ -110,4 +112,5 @@ Read it at the start of every session. Update it whenever setup, structure, or b
 - Halved the black strip to 75 px (coin art scaled to 0.6). Filled the sides beside the hub and section art with `#213a34`. Uncommitted at time of writing.
 - Recruit: the hand now starts empty. Added the coin cost button (`button_coin_cost.png` / `button_coin_cost_stop.png`): it spends one coin to deal 4 cards and locks until the next Recruit visit. Moved the "HAND" label right to make room. Uncommitted at time of writing.
 - Recruit: added a placeholder Recruit button in the bottom-right strip, styled like the move buttons. Its behavior is not defined yet. Uncommitted at time of writing.
+- Roster: uses `screens/roster_screen.png` (stretched to the shared frame) and `drawRoster()`. Pressing Recruit calls `addToRoster()`, which copies the current hand into the next of 3 rows (`ROSTER_BACK_Y`, `ROSTER_BAR_Y`). Each filled row draws `cut_throat02` over the card back and the copied hand in the green bar. A full roster ignores the press. Roster state is not saved between page loads. Uncommitted at time of writing.
 

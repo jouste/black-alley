@@ -95,6 +95,16 @@ const MATCHED_IMGS = Object.fromEntries(['candle', 'dagger', 'guard', 'omen', 's
   3: loadImage(`cards/ba_card_${k}3.png`),
 }]));
 const SLOT_IMG = loadImage('cards/ba_card_slot.png');
+// Roster art is 1872x1216; it is drawn at the shared MAIN_W x MAIN_H frame, so these coordinates are in that space.
+const ROSTER_IMG = loadImage('screens/roster_screen.png');
+const CUT_THROAT_IMG = loadImage('screens/cut_throat02.png');
+const ROSTER_SLOT_COUNT = 3;
+const ROSTER_BACK_Y = [46, 255, 465], ROSTER_BAR_Y = [45, 261, 476];
+const ROSTER_BACK = { x: 46, w: 128, h: 191 };
+const ROSTER_BAR = { x: 178, w: 815, h: 184 };
+const ROSTER_CARD = { w: 121, h: 170 };
+// Each entry is the hand copied when Recruit was pressed.
+const roster = [];
 
 // Placeholder recruit state. Rules for moves and dealing are not defined yet.
 const recruit = {
@@ -228,6 +238,8 @@ function draw() {
       });
     } else if (openSection.name === 'Recruit') {
       drawRecruit();
+    } else if (openSection.name === 'Roster') {
+      drawRoster();
     } else {
       drawPlaceholder();
     }
@@ -428,7 +440,7 @@ function handleSectionDown(p) {
   if (hit(BACK, p)) { backPressed = true; screen = 'main'; }
   else if (hit(DECK_RECT, p)) recruit.deckOpen = true;
   else if (hit(PLUS_BTN, p)) { plusPressed = true; recruit.movesLeft = recruit.movesMax; recruit.hands++; }
-  else if (hit(RECRUIT_BTN, p)) { recruitBtnPressed = true; console.log('recruit'); }
+  else if (hit(RECRUIT_BTN, p)) { recruitBtnPressed = true; addToRoster(); }
   else {
     const mi = MOVE_BUTTONS.findIndex(b => hit(b, p));
     if (mi !== -1) {
@@ -441,6 +453,32 @@ function handleSectionDown(p) {
       else recruit.selected.add(slot);
     }
   }
+}
+
+// Copies the current hand into the next empty roster row. Full roster: nothing happens.
+function addToRoster() {
+  if (roster.length >= ROSTER_SLOT_COUNT) return;
+  roster.push(recruit.hand.map(card => ({ ...card })));
+}
+
+function cardImage(card) {
+  const stage = card.mult >= 3 ? 3 : card.mult >= 2 ? 2 : 0;
+  return stage && MATCHED_IMGS[card.name] ? MATCHED_IMGS[card.name][stage] : CARD_IMGS[card.name];
+}
+
+function drawRoster() {
+  drawArt(ROSTER_IMG, MAIN_W, MAIN_H);
+  roster.forEach((hand, i) => {
+    if (CUT_THROAT_IMG.complete) ctx.drawImage(CUT_THROAT_IMG, offsetX + ROSTER_BACK.x * scale, offsetY + ROSTER_BACK_Y[i] * scale, ROSTER_BACK.w * scale, ROSTER_BACK.h * scale);
+    hand.forEach((card, j) => {
+      const img = cardImage(card);
+      if (!img.complete) return;
+      const x = ROSTER_BAR.x + 12 + j * (ROSTER_CARD.w + 10);
+      const y = ROSTER_BAR_Y[i] + (ROSTER_BAR.h - ROSTER_CARD.h) / 2;
+      ctx.drawImage(img, offsetX + x * scale, offsetY + y * scale, ROSTER_CARD.w * scale, ROSTER_CARD.h * scale);
+    });
+  });
+  drawBackButton();
 }
 
 function drawPlaceholder() {
