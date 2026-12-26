@@ -71,7 +71,8 @@ const MOVE_BUTTONS = [
 ];
 // Recruit button in the bottom-right strip below the hand slots. Behavior is not defined yet (placeholder).
 const RECRUIT_BTN = { x: 912, y: 660, w: 140, h: 38 };
-let recruitBtnHover = false, recruitBtnPressed = false; = { x: 184, y: 424, w: 668, h: 232 };
+let recruitBtnHover = false, recruitBtnPressed = false;
+const HAND_AREA = { x: 184, y: 424, w: 668, h: 232 };
 const HAND_MAX = 6, COIN_DEAL = 4;
 // Coin cost button: spends one coin to deal COIN_DEAL cards. Locked until the Recruit screen is re-entered.
 const COIN_COST_BTN = { x: 31, y: 365, w: 40, h: 40 };
