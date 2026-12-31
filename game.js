@@ -75,6 +75,9 @@ const MOVE_BUTTONS = [
 // Recruit button in the bottom-right strip below the hand slots. Behavior is not defined yet (placeholder).
 const RECRUIT_BTN = { x: 912, y: 660, w: 140, h: 38 };
 let recruitBtnHover = false, recruitBtnPressed = false;
+// Title button sits in the top-left of the black strip on every non-title screen. y is negative because toArt measures from the art top.
+const TITLE_BTN = { x: 16, y: 18.5 - HUD_H, w: 140, h: 38 };
+let titleBtnHover = false, titleBtnPressed = false;
 const HAND_AREA = { x: 184, y: 424, w: 668, h: 232 };
 const HAND_MAX = 6, COIN_DEAL = 4;
 // Coin cost button: spends one coin to deal COIN_DEAL cards. Locked until the Recruit screen is re-entered.
@@ -179,6 +182,7 @@ function sectionTargets() {
 }
 function isClickable(p) {
   if (screen === 'intro') return false;
+  if (screen !== 'title' && hit(TITLE_BTN, p)) return true;
   if (screen === 'title') return titleButtons.some(b => hit(b, p));
   if (screen === 'main') return hubIndexAt(p) !== -1;
   return sectionTargets().some(r => hit(r, p));
@@ -191,15 +195,17 @@ canvas.addEventListener('pointermove', e => {
   moveHover = screen === 'section' && openSection.name === 'Recruit' ? MOVE_BUTTONS.findIndex(b => hit(b, p)) : -1;
   recruitBtnHover = screen === 'section' && openSection.name === 'Recruit' && hit(RECRUIT_BTN, p);
   backHover = screen === 'section' && hit(BACK, p);
+  titleBtnHover = (screen === 'main' || screen === 'section') && hit(TITLE_BTN, p);
   rosterClearHover = screen === 'section' && openSection.name === 'Roster' && hit(ROSTER_CLEAR_BTN, p);
   if (schemeDrag) { schemeDrag.x = p.x; schemeDrag.y = p.y; }
   schemeHover = screen === 'section' && openSection.name === 'Scheme' ? scheme.findIndex((e, i) => e && hit(SCHEME_SLOTS[i], p)) : -1;
   canvas.style.cursor = isClickable(p) ? 'pointer' : 'default';
 });
-canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; recruitBtnHover = false; recruitBtnPressed = false; rosterClearHover = false; rosterClearPressed = false; backHover = false; backPressed = false; schemeDrag = null; schemeHover = -1; });
+canvas.addEventListener('pointerleave', () => { hover = -1; pressed = -1; plusHover = false; plusPressed = false; moveHover = -1; movePressed = -1; recruitBtnHover = false; recruitBtnPressed = false; rosterClearHover = false; rosterClearPressed = false; backHover = false; backPressed = false; titleBtnHover = false; titleBtnPressed = false; schemeDrag = null; schemeHover = -1; });
 canvas.addEventListener('pointerdown', e => {
   const p = toArt(e);
   if (screen === 'intro') return;
+  if (screen !== 'title' && hit(TITLE_BTN, p)) { titleBtnPressed = true; return; }
   if (screen === 'title') {
     const b = titleButtons.find(b => hit(b, p));
     if (b) b.onClick();
@@ -211,6 +217,10 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointerup', e => {
   const p = toArt(e);
+  if (titleBtnPressed) {
+    titleBtnPressed = false;
+    if (hit(TITLE_BTN, p)) { screen = 'title'; return; }
+  }
   if (screen === 'main' && pressed !== -1 && hubIndexAt(p) === pressed) {
     openSectionAt(pressed);
   }
@@ -329,6 +339,16 @@ function drawCoinCounter() {
   const h = HUD_H * scale;
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, canvas.width, h);
+  const tbX = offsetX + TITLE_BTN.x * scale, tbY = (HUD_H + TITLE_BTN.y) * scale;
+  const tbW = TITLE_BTN.w * scale, tbH = TITLE_BTN.h * scale;
+  if (MOVE_IMG.complete) ctx.drawImage(MOVE_IMG, tbX, tbY, tbW, tbH);
+  if (titleBtnPressed) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(tbX, tbY, tbW, tbH); }
+  else if (titleBtnHover) { ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(tbX, tbY, tbW, tbH); }
+  ctx.fillStyle = INK;
+  ctx.font = `${22 * scale}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('title', tbX + tbW / 2, tbY + tbH / 2);
   const artW = COIN_ART_W * scale * COIN_HUD_SCALE, artH = COIN_ART_H * scale * COIN_HUD_SCALE;
   const artX = canvas.width - 24 * scale - artW;
   const artY = (h - artH) / 2;
